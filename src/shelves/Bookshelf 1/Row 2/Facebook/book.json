@@ -1,0 +1,19 @@
+{
+  "row": 1,
+  "order": 3,
+  "title": "Facebook audit",
+  "blurb": "Usability evaluation of the mobile app",
+  "role": "UX designer, team project",
+  "color": "#08244f",
+  "contents": [
+    "The problem",
+    "Research",
+    "Who we designed for",
+    "Where it breaks",
+    "Diagnosis",
+    "Feed curation",
+    "Post creation and search",
+    "What I would do next"
+  ],
+  "accent": "#2f5191"
+}

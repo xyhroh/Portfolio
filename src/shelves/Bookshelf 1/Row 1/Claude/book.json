@@ -1,0 +1,19 @@
+{
+  "row": 2,
+  "order": 2,
+  "title": "Working with Claude",
+  "blurb": "Skills, agents and 3D workflows",
+  "role": "Personal practice, 2026",
+  "color": "#8f4a33",
+  "contents": [
+    "How the work splits",
+    "Building this site",
+    "Using skills",
+    "Making my own skills",
+    "Working with agents",
+    "Making 3D locally",
+    "A better way to 3D",
+    "Where I overruled it"
+  ],
+  "accent": "#b8654a"
+}

@@ -19,9 +19,28 @@ Notes
 - The old `pages/` folder still works and behaves as Row 1, so books you
   have not moved yet stay where they are.
 - Books are laid out left to right in alphabetical order within their row,
-  except a book named CV, which is always first (far left).
-- `info.txt` in a row folder is the text shown on the right while a book
-  on that row is hovered: first line the header, the rest the body.
-- Put more than 8 books on one row and the extras wrap onto the row below.
-- The order the chips and the up/down arrow keys walk through is Row 1
-  first, then Row 2.
+  unless their `book.json` gives an `order`.
+- `info.txt` in a row folder is the heading its books are listed under in the
+  index beside the shelf.
+- Each row shows one cover face-out while it has 4 books or fewer. Put more
+  than 7 on one row and the extras wrap onto the row below.
+- Pages must be named 1.png, 2.png, 3.png... Once a book has numbered pages,
+  any other image in `pages/` is ignored.
+
+book.json (optional, one per project folder)
+--------------------------------------------
+  {
+    "title": "One More Cast",          name on the index, spine and cover
+    "blurb": "Co-op fishing game",     one short line under it
+    "role": "UX designer, 2026",       printed inside the front cover
+    "contents": ["The problem", "Research"],   page names, inside the cover
+    "color": "#331a06",                leather colour
+    "accent": "#b0713a",               the bar beside its name in the index
+    "row": 2, "order": 1,              where it stands, overriding the folder
+    "hidden": true                     keeps it off the shelf
+  }
+
+Cover size
+----------
+2350 x 1467 px, one flat jacket: back 1033 | spine 284 | front 1033.
+No cover file? A leather one is drawn from the title and colour in book.json.

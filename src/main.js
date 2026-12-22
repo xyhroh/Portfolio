@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import woodUrl from "./assets/shelf-wood.webp";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import gsap from "gsap";
 
@@ -26,15 +27,14 @@ function getViewportSize() {
   return { width: appEl.clientWidth, height: appEl.clientHeight };
 }
 
-const camera = new THREE.PerspectiveCamera(45, getViewportSize().width / getViewportSize().height, 0.1, 100);
+// A longish lens: verticals stay straight and the shelf reads like a product
+// photo instead of a wide-angle game view.
+const camera = new THREE.PerspectiveCamera(30, getViewportSize().width / getViewportSize().height, 0.1, 100);
 
-// antialias off + a capped pixel ratio + cheaper (non-soft) shadow
-// filtering are the standard three.js levers for GPU fragment-shading
-// cost — the biggest remaining cost once only one shelf renders at a
-// time (see the carousel visibility toggling in section 6) is just the
-// sheer fill rate of a high-DPI canvas with soft shadows, not anything
-// CPU-side in the render loop.
-const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+// Capped pixel ratio + render-on-demand (section 1a) keep the fill rate down, which
+// is what pays for antialiasing: the shelf is all straight edges, and without it
+// every one of them was visibly stepped.
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setClearColor(0xffffff, 0);
 renderer.setSize(getViewportSize().width, getViewportSize().height);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // adaptive: see section 1a
@@ -43,7 +43,7 @@ renderer.shadowMap.enabled = true;
 // static most of the time, and while a book is open the whole thing is hidden
 // behind the dimming sheet anyway, so redrawing it every frame was pure cost.
 renderer.shadowMap.autoUpdate = false;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -54,7 +54,7 @@ renderer.domElement.setAttribute(
   "aria-label",
   "Interactive 3D bookshelf. Up and down arrow keys choose a book, Enter opens it, Escape goes back."
 );
-renderer.domElement.style.cursor = "grab";
+renderer.domElement.style.cursor = "default";
 
 // -----------------------------------------------------------------------
 // 1a. MOTION SYSTEM + RENDER-ON-DEMAND
@@ -83,7 +83,7 @@ const motion = {
   inOut: "power3.inOut",
   out: "power3.out",
   flipEase: "power2.inOut",
-  settle: "back.out(1.25)",
+  settle: "power3.out",
 };
 function T(seconds) {
   return reduceMotionQuery.matches ? 0.001 : seconds;
@@ -135,11 +135,9 @@ function dirtyShadows(ms = 1200) {
   invalidate();
 }
 
-// phone book buttons (see syncBookList): declared up here because the shelf-info
-// panel is first filled in long before the rest of the page's code has run
+// the index beside the shelf (see section 5d)
 const bookListEl = document.getElementById("book-list");
 const coarsePointer = window.matchMedia("(pointer: coarse)");
-let bookListShelf = null;
 let bookListReady = false; // set once the whole module has run
 
 // Short status messages for screen readers (see #sr-status in library.html)
@@ -165,6 +163,9 @@ controls.maxPolarAngle = Math.PI / 1.9;
 // the orbit target off the shelf entirely, with no way to get it back —
 // this is a lookaround piece, not a pannable scene.
 controls.enablePan = false;
+// Scrolling over the shelf should never zoom it out of frame. Zoom comes on
+// only while a book is open (enterReadingControls).
+controls.enableZoom = false;
 
 // Capped to a shallow peek around dead-ahead (the camera's default
 // azimuth is 0, facing +Z toward the shelf) — wide enough to feel like
@@ -177,7 +178,7 @@ controls.enablePan = false;
 // the render loop) as a rubber band: dragging past the limit is
 // increasingly resisted rather than blocked outright, and letting go
 // eases the camera back to the limit instead of leaving it pinned.
-const azimuthSoftLimit = Math.PI / 4;
+const azimuthSoftLimit = Math.PI / 9;
 const azimuthSpring = 0.12; // higher = snappier pull-back, lower = looser/more give
 
 // Hemisphere light replaces a flat ambient — a neutral "ceiling" tone and
@@ -186,13 +187,13 @@ const azimuthSpring = 0.12; // higher = snappier pull-back, lower = looser/more 
 // Kept close to neutral white (rather than warm amber) so the piece reads
 // as lit by an overcast studio window, not a cozy fireplace — closer to
 // product photography than a game scene.
-const hemiLight = new THREE.HemisphereLight(0xffffff, 0xdcdcdc, 0.6);
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0xd8cec4, 1.3);
 scene.add(hemiLight);
 
-const keyLight = new THREE.DirectionalLight(0xf7f5f1, 1.5);
-keyLight.position.set(3, 5.5, 4.5);
+const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.3);
+keyLight.position.set(-2.4, 3.6, 6); // high and in front, so the shelf interiors stay readable
 keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(1024, 1024); // halved for performance — not noticeably softer at the camera distances this scene uses
+keyLight.shadow.mapSize.set(2048, 2048);
 keyLight.shadow.camera.left = -3.5;
 keyLight.shadow.camera.right = 3.5;
 keyLight.shadow.camera.top = 4;
@@ -200,7 +201,7 @@ keyLight.shadow.camera.bottom = -3;
 keyLight.shadow.camera.near = 1;
 keyLight.shadow.camera.far = 15;
 keyLight.shadow.bias = -0.0015;
-keyLight.shadow.radius = 3;
+keyLight.shadow.radius = 5;
 scene.add(keyLight);
 
 const fillLight = new THREE.DirectionalLight(0xe9e9e9, 0.4);
@@ -210,83 +211,6 @@ scene.add(fillLight);
 const rimLight = new THREE.DirectionalLight(0xd7dee8, 0.3);
 rimLight.position.set(-1, 3, -5);
 scene.add(rimLight);
-
-// -----------------------------------------------------------------------
-// 1b. INTRO ROLE ROTATOR
-// The word after "Hi there! I'm Javier a" (index.html) cycles through the
-// lines of public/roles.txt — plain text, one role per line. Add, remove,
-// or rename roles there and refresh the page; nothing here needs to change.
-// -----------------------------------------------------------------------
-
-const introRoleEl = document.getElementById("intro-role");
-// Typed out and rubbed out by hand rather than cross-faded. The numbers are
-// what a person at a keyboard actually does: backspacing is roughly twice as
-// quick as typing, there is a beat of hesitation on an empty line before the
-// next word starts, and every keystroke is jittered so it never falls into a
-// machine's rhythm.
-const introTypeMs = 85; // a keystroke
-const introDeleteMs = 42; // a backspace
-const introHoldFullMs = 2800; // how long a finished word is left to be read
-const introHoldEmptyMs = 450; // the pause on an empty line
-
-async function startIntroRoleRotation() {
-  let roles = ["UX Designer"]; // used only if roles.txt is missing/empty
-  try {
-    // BASE_URL (not a hardcoded "/") so this still resolves once deployed
-    // under a subpath, e.g. GitHub Pages serving from /Portfolio/.
-    const res = await fetch(`${import.meta.env.BASE_URL}roles.txt`);
-    const text = await res.text();
-    const parsed = text
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean);
-    if (parsed.length > 0) roles = parsed;
-  } catch {
-    // roles.txt missing or unreadable — fall back to the default above
-  }
-
-  let index = 0;
-  // library.html already shows roles[0] so the hero paints without waiting for
-  // this fetch; only correct it if roles.txt has since been reordered.
-  if (introRoleEl.textContent.trim() !== roles[0]) introRoleEl.textContent = roles[0];
-  if (roles.length <= 1) return;
-
-  // Someone who has asked for less motion should not be made to watch a
-  // cursor pecking away: swap the words outright instead.
-  if (reduceMotionQuery.matches) {
-    setInterval(() => {
-      index = (index + 1) % roles.length;
-      introRoleEl.textContent = roles[index];
-    }, introHoldFullMs);
-    return;
-  }
-
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const humanly = (ms) => wait(ms * (0.72 + Math.random() * 0.62));
-  introRoleEl.classList.add("typed"); // turns the caret on
-
-  for (;;) {
-    const current = roles[index];
-    await wait(introHoldFullMs);
-
-    introRoleEl.classList.add("editing"); // a caret stops blinking while it works
-    for (let i = current.length - 1; i >= 0; i--) {
-      introRoleEl.textContent = current.slice(0, i);
-      await humanly(introDeleteMs);
-    }
-    await wait(introHoldEmptyMs);
-
-    index = (index + 1) % roles.length;
-    const next = roles[index];
-    for (let i = 1; i <= next.length; i++) {
-      introRoleEl.textContent = next.slice(0, i);
-      await humanly(introTypeMs);
-    }
-    introRoleEl.classList.remove("editing");
-  }
-}
-
-startIntroRoleRotation();
 
 // -----------------------------------------------------------------------
 // 2. BOOKSHELF DATA
@@ -382,19 +306,7 @@ const soundModules = import.meta.glob("/src/assets/sounds/*.{mp3,wav,ogg,m4a}", 
   import: "default",
 });
 
-// The carousel arrows on the floor either side of the cabinet, and the two
-// round arrow buttons that take over from them in portrait. Drop a png into
-// src/assets/arrows/ to replace the drawn arrow: "arrow.png" is used on both
-// sides (mirrored on the left), or name them "arrow-left.png" and
-// "arrow-right.png" to give each side its own image. Transparent background,
-// pointing right, roughly 2:1 landscape suits the floor arrows best.
-const arrowImageModules = import.meta.glob("/src/assets/arrows/*.{png,jpg,jpeg,webp,svg}", {
-  eager: true,
-  query: "?url",
-  import: "default",
-});
-
-// Both folders above are keyed by file NAME, not by position, so a book's
+// Sounds are keyed by file NAME, not by position, so a book's
 // cover-style "first image wins" rule doesn't apply: an unrecognised name is
 // simply ignored rather than silently used for the wrong thing.
 function assetByStem(modules, names) {
@@ -407,15 +319,25 @@ function assetByStem(modules, names) {
   return null;
 }
 
-// The header + body blurb shown on the right of the screen (see the
-// #shelf-info panel in library.html): first line the header, the rest the
-// body. One per row (<Shelf>/Row 1/info.txt, Row 2/info.txt), shown for
-// whichever row the hovered book sits on; <Shelf>/info.txt is the fallback.
-const shelfInfoModules = import.meta.glob(["/src/shelves/*/info.txt", "/src/shelves/*/Row */info.txt"], {
+// The first line of <Shelf>/Row 1/info.txt and Row 2/info.txt is the heading
+// that row's books are listed under in the index beside the shelf.
+const shelfInfoModules = import.meta.glob("/src/shelves/*/Row */info.txt", {
   eager: true,
   query: "?raw",
   import: "default",
 });
+
+// Optional details for a book, in <Your Project>/book.json. Everything has a
+// fallback, so a folder with nothing but page images is still a valid book:
+//   title      shown on the index, spine and cover (default: the folder name)
+//   blurb      one short line under the title
+//   role       printed on the inside front cover
+//   contents   page names, listed on the inside front cover
+//   color      the cover colour, "#rrggbb"
+//   accent     the colour bar beside its name in the index (default: color)
+//   row, order where it stands, overriding its folder and the alphabet
+//   hidden     true keeps the book off the shelf
+const bookInfoModules = import.meta.glob("/src/shelves/*/*/*/book.json", { eager: true, import: "default" });
 
 function naturalCompare(pathA, pathB) {
   const numA = parseInt(pathA.match(/(\d+)(?!.*\d)/)?.[0] ?? "0", 10);
@@ -454,7 +376,11 @@ const paperFoldersByShelf = new Map(); // shelfName -> Set(paperFolder)
     if (!parsed) return;
     if (!projectFoldersByShelf.has(parsed.shelf)) projectFoldersByShelf.set(parsed.shelf, new Map());
     // a book named the same on both rows keeps whichever row it was found in
-    projectFoldersByShelf.get(parsed.shelf).set(parsed.folder, { container: parsed.container, row: parsed.row });
+    const details = bookInfoModules[`/src/shelves/${parsed.shelf}/${parsed.container}/${parsed.folder}/book.json`] ?? {};
+    if (details.hidden) return;
+    projectFoldersByShelf
+      .get(parsed.shelf)
+      .set(parsed.folder, { container: parsed.container, row: details.row ?? parsed.row, details });
   }
 );
 
@@ -509,14 +435,20 @@ function pagesAndSectionsForFolder(shelfName, container, folder) {
     };
   }
 
+  // Once a book has numbered pages (1.png, 2.png, ...) those ARE the book. Older
+  // exports left in the folder under other names used to be shuffled in between
+  // them, because "Task Flow (2).png" also counts as a 2.
+  const isNumbered = (m) => /^\d+\.[a-z]+$/i.test(m.filename);
+  const loose = matches.filter((m) => !m.section);
+  const numbered = loose.filter(isNumbered);
+
   const byFilename = (a, b) =>
     leadingNumber(a.filename) - leadingNumber(b.filename) || a.filename.localeCompare(b.filename);
 
   const pages = [];
   const sections = [];
 
-  matches
-    .filter((m) => !m.section)
+  (numbered.length > 0 ? numbered : loose)
     .sort(byFilename)
     .forEach((m) => pages.push({ image: m.mod.default }));
 
@@ -554,21 +486,28 @@ function titleForFolder(shelfName, container, folder) {
 }
 
 function buildProjectsForShelf(shelfName) {
-  // top row first, then the row below it, alphabetical within each — which is
-  // also the order the chips and the up/down keys walk through
+  // top row first, then the row below it; within a row by "order" from
+  // book.json, then alphabetically. The index and the up/down keys follow this.
   const entries = Array.from(projectFoldersByShelf.get(shelfName) ?? new Map()).sort(
     ([aFolder, a], [bFolder, b]) =>
-      a.row - b.row || (bFolder === "CV") - (aFolder === "CV") || aFolder.localeCompare(bFolder)
-  ); // the CV always leads its row, far left
-  const projects = entries.map(([folder, where], i) => ({
-    title: folder,
-    slug: slugify(folder),
-    folder,
-    container: where.container,
-    row: where.row,
-    color: palette[i % palette.length],
-    description: "A short blurb about this project and the problem it explores.",
-  }));
+      a.row - b.row || (a.details.order ?? 99) - (b.details.order ?? 99) || aFolder.localeCompare(bFolder)
+  );
+  const projects = entries.map(([folder, where], i) => {
+    const { title, blurb, role, contents, color, accent } = where.details;
+    return {
+      title: title ?? folder,
+      blurb: blurb ?? "",
+      role: role ?? "",
+      contents: contents ?? [],
+      slug: slugify(folder), // the folder, not the title, so shared links survive a rename
+      folder,
+      container: where.container,
+      row: where.row,
+      color: color ? parseInt(color.slice(1), 16) : palette[i % palette.length],
+      accent: accent ?? color ?? null, // the colour bar beside its name in the index
+      coverColour: color ?? null, // else sampled from the cover artwork (applyCoverWrap)
+    };
+  });
   projects.forEach((project) => {
     const { pages, sections } = pagesAndSectionsForFolder(shelfName, project.container, project.folder);
     project.pages = pages;
@@ -591,43 +530,21 @@ function buildPapersForShelf(shelfName) {
   });
 }
 
-// The #shelf-info panel's header/body for a shelf — the first line of
-// its info.txt is the header, everything after that (trimmed) is the
-// body. No info.txt yet? A friendly placeholder pointing at where to
-// add one, same spirit as the "drop images here" placeholders above.
-function parseInfo(content) {
-  const [firstLine, ...rest] = content.split("\n");
-  return { header: firstLine.trim(), body: rest.join("\n").trim() };
-}
-
-function buildInfoForShelf(shelfName) {
-  const content =
-    shelfInfoModules[`/src/shelves/${shelfName}/info.txt`] ?? shelfInfoModules[`/src/shelves/${shelfName}/Row 1/info.txt`];
-  if (!content) {
-    return {
-      header: shelfName,
-      body: `Add src/shelves/${shelfName}/Row 1/info.txt to customize this text — first line is the header, the rest is the body.`,
-    };
-  }
-  return parseInfo(content);
-}
-
-// row number -> { header, body }, for rows that have their own info.txt
-function buildRowInfoForShelf(shelfName) {
-  const rowInfo = {};
+// row number -> the heading its books are listed under
+function buildRowHeadings(shelfName) {
+  const headings = {};
   for (const [container, row] of Object.entries(rowContainers)) {
     const content = shelfInfoModules[`/src/shelves/${shelfName}/${container}/info.txt`];
-    if (content) rowInfo[row] = parseInfo(content);
+    if (content) headings[row] = content.split("\n")[0].trim();
   }
-  return rowInfo;
+  return headings;
 }
 
 const shelvesData = shelfNames.map((name) => ({
   name,
   projects: buildProjectsForShelf(name),
   papers: buildPapersForShelf(name),
-  info: buildInfoForShelf(name),
-  rowInfo: buildRowInfoForShelf(name),
+  rowHeadings: buildRowHeadings(name),
 }));
 
 // -----------------------------------------------------------------------
@@ -639,15 +556,15 @@ const shelvesData = shelfNames.map((name) => ({
 // which one has rotated to the front.
 // -----------------------------------------------------------------------
 
-const bookWidth = 0.15; // spine thickness — kept slim, like a real hardcover, not a ream of paper
+const bookWidth = 0.17; // spine thickness: a slim hardback, with room for a readable title
 const bookHeight = 0.88; // halved — shelved books were reading too tall against the shelf
-const bookDepth = 0.825; // 0.75 + 10%
-const gap = 0.06;
-const booksPerRow = 8; // <-- tune this to control shelf width / row count
+const bookDepth = 0.62; // same proportions as an open page, so a cover never stretches as its book opens
+const gap = 0.022;
+const booksPerRow = 7; // <-- tune this to control shelf width / row count
 
-const bookAreaHeight = bookHeight + 0.1; // tighter clearance above/below each row than before
-const frameThickness = 0.2;
-const shelfWidth = booksPerRow * bookWidth + (booksPerRow - 1) * gap + 0.25; // a little slack for one more book before it wraps
+const bookAreaHeight = bookHeight + 0.14;
+const frameThickness = 0.06; // slim boards: the books carry the picture, not the carcass
+const shelfWidth = booksPerRow * bookWidth + (booksPerRow - 1) * gap + 0.32;
 // How many rows the carcass needs: at least 2 (a top and a bottom), plus more
 // only if a row has been given more books than fit across it and they wrap.
 function rowsNeededFor(projects) {
@@ -667,25 +584,42 @@ const outerHeight = numberOfRows * bookAreaHeight + (numberOfRows + 1) * frameTh
 const shelfBaseY = 0; // where the bottom-most row's books sit
 
 
-// A plain matte finish, no wood grain: the page is flat greys and glass, so
-// the cabinet is too. Its colour follows the theme (see applyTheme), a step
-// off the page background so it still reads as an object, never a hole.
-// The back panel is a shade deeper so the rows have some depth.
-const woodMaterial = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });
-const backWoodMaterial = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
+// Dark walnut. The leather and stitching on the books need a material around
+// them with a grain of its own: against flat painted boards they looked like
+// toys in a box. The theme only shifts how much light the wood returns.
+const woodTexture = new THREE.TextureLoader().load(woodUrl, () => invalidate(3));
+woodTexture.colorSpace = THREE.SRGBColorSpace;
+woodTexture.wrapS = woodTexture.wrapT = THREE.RepeatWrapping;
+woodTexture.anisotropy = maxAnisotropy;
+const woodMaterial = new THREE.MeshStandardMaterial({ map: woodTexture, roughness: 0.7, metalness: 0, envMapIntensity: 0.5 });
+const backWoodMaterial = new THREE.MeshStandardMaterial({ map: woodTexture, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 });
 const cabinetColours = {
-  light: { body: "#e3e6eb", back: "#d6dae0" },
-  dark: { body: "#33363d", back: "#2a2d33" },
+  light: { body: "#b5a396", back: "#74695f" },
+  dark: { body: "#a39386", back: "#655b53" },
 };
 
-// A slight edge radius: crisp, flat-faced boards for a clean, minimal cabinet,
-// just soft enough not to look knife-edged. (Books are rounder: see buildBookshelf.)
+// Boards are cut from the same plank: the grain always runs along the longest
+// side and keeps one scale, whatever the size of the board.
+let boardCount = 0;
 function roundedBox(width, height, depth) {
-  return new RoundedBoxGeometry(width, height, depth, 3, 0.015);
+  const geometry = new RoundedBoxGeometry(width, height, depth, 3, 0.006);
+  const { position, normal, uv } = geometry.attributes;
+  const alongY = height > width;
+  const shift = boardCount++ * 0.37; // so no two boards show the same figure
+  for (let i = 0; i < position.count; i++) {
+    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+    const [nx, ny, nz] = [normal.getX(i), normal.getY(i), normal.getZ(i)].map(Math.abs);
+    let along = alongY ? y : x;
+    let across = alongY ? x : y;
+    if (nx > ny && nx > nz) [along, across] = [y, z];
+    else if (ny > nz) [along, across] = [alongY ? z : x, alongY ? x : z];
+    uv.setXY(i, along * 0.55 + shift, across * 0.55 + shift);
+  }
+  return geometry;
 }
 
 const shelfCenterY = shelfBaseY + outerHeight / 2 - frameThickness / 2;
-const shelfDepth = bookDepth + 0.25;
+const shelfDepth = bookDepth + 0.2;
 
 // The side and back panels run from the top board
 // down to the bottom board (there is no drawer any more).
@@ -694,23 +628,58 @@ const cabinetFloorY = shelfBaseY - frameThickness;
 const cabinetHeight = cabinetTopEdgeY - cabinetFloorY;
 const cabinetCenterY = (cabinetTopEdgeY + cabinetFloorY) / 2;
 
-// A ground-level shadow catcher — invisible except where a shadow falls
-// on it — so the cabinet reads as resting on a surface instead of
-// floating in empty space against the flat background color. One shared
-// floor under the whole carousel, not per-shelf.
-const shadowCatcher = new THREE.Mesh(
-  new THREE.PlaneGeometry(40, 40),
-  new THREE.ShadowMaterial({ opacity: 0.18 })
+// Soft contact shadow under the cabinet, painted once instead of cast: a hard
+// projected shadow stretched off to one side and read as a stray grey shape.
+function gradientTexture(width, height, paint) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  paint(canvas.getContext("2d"), width, height);
+  return new THREE.CanvasTexture(canvas);
+}
+const floorShadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(outerWidth * 1.5, shelfDepth * 2.6),
+  new THREE.MeshBasicMaterial({
+    map: gradientTexture(256, 128, (ctx, w, h) => {
+      ctx.scale(1, h / w);
+      const g = ctx.createRadialGradient(w / 2, w / 2, w * 0.18, w / 2, w / 2, w / 2);
+      g.addColorStop(0, "rgba(20,28,44,0.55)");
+      g.addColorStop(0.55, "rgba(20,28,44,0.22)");
+      g.addColorStop(1, "rgba(20,28,44,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, w);
+    }),
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  })
 );
-shadowCatcher.rotation.x = -Math.PI / 2;
-shadowCatcher.position.y = cabinetFloorY - 0.001; // no legs: the cabinet sits on the floor
-shadowCatcher.receiveShadow = true;
-scene.add(shadowCatcher);
+floorShadow.rotation.x = -Math.PI / 2;
+floorShadow.position.y = cabinetFloorY - 0.001;
+scene.add(floorShadow);
+
+// Shade gathered under each board and in the corners of the back panel, the
+// thing that makes an opening look like it has depth. Shared by every row.
+const alcoveShadeTexture = gradientTexture(256, 160, (ctx, w, h) => {
+  const down = ctx.createLinearGradient(0, 0, 0, h);
+  down.addColorStop(0, "rgba(14,9,6,0.34)");
+  down.addColorStop(0.4, "rgba(14,9,6,0.08)");
+  down.addColorStop(0.8, "rgba(14,9,6,0)");
+  down.addColorStop(1, "rgba(14,9,6,0.12)");
+  ctx.fillStyle = down;
+  ctx.fillRect(0, 0, w, h);
+  const across = ctx.createLinearGradient(0, 0, w, 0);
+  across.addColorStop(0, "rgba(14,9,6,0.2)");
+  across.addColorStop(0.12, "rgba(14,9,6,0)");
+  across.addColorStop(0.88, "rgba(14,9,6,0)");
+  across.addColorStop(1, "rgba(14,9,6,0.2)");
+  ctx.fillStyle = across;
+  ctx.fillRect(0, 0, w, h);
+});
 
 // Light/dark follows <html data-theme> (set in library.html's <head> from the
 // home page's saved choice, and by the toggle). The fog fades distant
-// geometry into the page colour, so it reads --bg; the floor shadow needs
-// to be darker to show up on a dark page.
+// geometry into the page colour, so it reads --bg.
 function applyTheme() {
   const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
   if (bg) scene.fog.color.set(bg);
@@ -718,7 +687,8 @@ function applyTheme() {
   const colours = cabinetColours[dark ? "dark" : "light"];
   woodMaterial.color.set(colours.body);
   backWoodMaterial.color.set(colours.back);
-  shadowCatcher.material.opacity = dark ? 0.4 : 0.18;
+  floorShadow.material.color.set(dark ? "#000000" : "#ffffff");
+  floorShadow.material.opacity = dark ? 0.9 : 0.6;
   invalidate(2);
 }
 applyTheme();
@@ -731,26 +701,145 @@ new MutationObserver(applyTheme).observe(document.documentElement, { attributeFi
 // placeholder shown for any page slot that failed to load an image.
 // -----------------------------------------------------------------------
 
-function createSpineTexture(title, hexColor) {
+// The site's own typefaces, for anything drawn on a canvas. Resolves either
+// way: a missing font falls back to the system one rather than blocking.
+const fontsReady = Promise.allSettled([
+  document.fonts.load('600 80px "Manrope"'),
+  document.fonts.load('400 40px "DM Sans"'),
+]);
+const headingFont = (weight, size) => `${weight} ${size}px Manrope, system-ui, sans-serif`;
+const bodyFont = (weight, size) => `${weight} ${size}px "DM Sans", system-ui, sans-serif`;
+
+// White or near-black text, whichever reads on this cover colour.
+function inkOn(hexColor) {
+  const c = new THREE.Color(hexColor);
+  c.convertLinearToSRGB();
+  return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b > 0.62 ? "#1a2130" : "#ffffff";
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const lines = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  return line ? [...lines, line] : lines;
+}
+
+// A book with no cover image still gets the house binding: grained leather in
+// its own colour, a line of stitching, and its name in capitals on the spine and
+// front. Laid out exactly like a cover file: [ back | spine | front ].
+function drawCoverWrap(project) {
+  const h = 1024;
+  const panel = Math.round((bookDepth / bookHeight) * h);
+  const spine = Math.round((bookWidth / bookHeight) * h);
   const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 512;
+  canvas.width = panel * 2 + spine;
+  canvas.height = h;
+  const w = canvas.width;
   const ctx = canvas.getContext("2d");
-
-  ctx.fillStyle = `#${hexColor.toString(16).padStart(6, "0")}`;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 40px system-ui, sans-serif";
+  ctx.fillStyle = `#${project.color.toString(16).padStart(6, "0")}`;
+  ctx.fillRect(0, 0, w, h);
+  // grain: short random creases, light and dark
+  ctx.lineWidth = 1;
+  for (let n = 0; n < 16000; n++) {
+    const x = Math.random() * w;
+    const y = Math.random() * h;
+    const turn = (Math.random() - 0.5) * 1.6;
+    ctx.strokeStyle = n % 2 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.16)";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 7 * Math.cos(turn), y + 7 * Math.sin(turn));
+    ctx.stroke();
+  }
+  // the pressed joints either side of the spine
+  for (const x of [panel - 18, panel + spine + 18]) {
+    const groove = ctx.createLinearGradient(x - 16, 0, x + 16, 0);
+    groove.addColorStop(0, "rgba(0,0,0,0)");
+    groove.addColorStop(0.5, "rgba(0,0,0,0.55)");
+    groove.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = groove;
+    ctx.fillRect(x - 16, 0, 32, h);
+  }
+  const ink = inkOn(project.color);
+  ctx.strokeStyle = ink;
+  ctx.globalAlpha = 0.42;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([14, 7]);
+  ctx.strokeRect(28, 28, panel - 72, h - 56);
+  ctx.strokeRect(panel + spine + 44, 28, panel - 72, h - 56);
+  for (const x of [panel + 17, panel + spine - 17]) {
+    ctx.beginPath();
+    ctx.moveTo(x, 10);
+    ctx.lineTo(x, h - 10);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = ink;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.fillText(title, 0, 0);
+  const title = project.title.toUpperCase();
+  const stamp = (x, y, turn, maxWidth) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(turn);
+    let size = 72;
+    do ctx.font = headingFont(700, size);
+    while (ctx.measureText(title).width > maxWidth && (size -= 3) > 24);
+    ctx.fillText(title, 0, 0);
+    ctx.restore();
+  };
+  stamp(panel + spine / 2, h / 2, -Math.PI / 2, h * 0.76);
+  stamp(panel + spine + panel / 2 + 8, h / 2, 0, panel - 150);
+  return canvas;
+}
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+// The inside front cover: what the project is, what I did, what is in the book.
+function drawTitlePage(project) {
+  const w = 1463;
+  const h = Math.round((w * pageHeight) / pageWidth);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = innerCoverColour(project);
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = inkOn(ctx.fillStyle);
+  const x = 128;
+  const width = w - x * 2;
+  let y = 236;
+  ctx.font = headingFont(600, 112);
+  for (const line of wrapText(ctx, project.title, width)) {
+    ctx.fillText(line, x, y);
+    y += 122;
+  }
+  ctx.font = bodyFont(400, 46);
+  for (const line of wrapText(ctx, project.blurb, width)) {
+    ctx.fillText(line, x, y - 24);
+    y += 60;
+  }
+  ctx.globalAlpha = 0.78;
+  ctx.font = bodyFont(400, 38);
+  for (const line of wrapText(ctx, project.role, width)) {
+    ctx.fillText(line, x, y + 6);
+    y += 52;
+  }
+  ctx.globalAlpha = 1;
+  const rowHeight = 78;
+  y = h - 128 - (project.contents.length - 1) * rowHeight;
+  project.contents.forEach((name, i) => {
+    ctx.font = bodyFont(400, 40);
+    ctx.globalAlpha = 0.7;
+    ctx.fillText(String(i + 1), x, y + i * rowHeight);
+    ctx.globalAlpha = 1;
+    ctx.font = headingFont(500, 44);
+    ctx.fillText(name, x + 76, y + i * rowHeight);
+  });
+  return canvas;
 }
 
 function createPagePlaceholderTexture(label, hexOrCssColor) {
@@ -813,12 +902,12 @@ function dominantCoverColour(image, offsetFrac, widthFrac) {
 }
 
 function innerCoverColour(project) {
-  return project.coverColour || project.color;
+  return project.coverColour || `#${project.color.toString(16).padStart(6, "0")}`;
 }
 
 // The material for a book's left-hand page. With no image in the book's
-// title/ folder it stays a flat panel in the book's own cover colour, like the
-// inside board of a hardcover. Drop an image in that folder and it takes over
+// title/ folder it is a title page drawn in the book's own cover colour (see
+// drawTitlePage). Drop an image in that folder and it takes over
 // as soon as it has loaded. The blank pixel is there from the start so that
 // swap never changes the shader (see blankPixel).
 function titlePageMaterial(project) {
@@ -827,7 +916,16 @@ function titlePageMaterial(project) {
     map: blankPixel,
     toneMapped: false,
   });
-  if (project.titleImage) {
+  if (!project.titleImage) {
+    fontsReady.then(() => {
+      const texture = new THREE.CanvasTexture(drawTitlePage(project));
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = maxAnisotropy;
+      material.map = texture;
+      material.color.set(0xffffff);
+      invalidate(2);
+    });
+  } else {
     loadImageTexture(
       project.titleImage,
       (texture) => {
@@ -1154,7 +1252,7 @@ function coverSettled() {
 
 function applyCoverWrap(book, imageUrl) {
   coversPending++;
-  textureLoader.load(imageUrl, (tex) => {
+  const wrap = (tex) => {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = maxAnisotropy;
     tex.wrapS = THREE.ClampToEdgeWrapping;
@@ -1173,8 +1271,7 @@ function applyCoverWrap(book, imageUrl) {
     }
 
     const project = book.userData.project;
-    const sampled = dominantCoverColour(tex.image, backFrac + spineFrac, backFrac);
-    if (sampled) project.coverColour = sampled;
+    if (!project.coverColour) project.coverColour = dominantCoverColour(tex.image, backFrac + spineFrac, backFrac);
 
     const [frontMaterial, backMaterial, , , spineMaterial] = book.material;
     frontMaterial.map = slice(backFrac + spineFrac, backFrac);
@@ -1183,8 +1280,11 @@ function applyCoverWrap(book, imageUrl) {
     backMaterial.needsUpdate = true;
     spineMaterial.map = slice(backFrac, spineFrac);
     spineMaterial.needsUpdate = true;
+    book.userData.onCover?.();
     coverSettled();
-  }, undefined, coverSettled);
+  };
+  if (imageUrl) textureLoader.load(imageUrl, wrap, undefined, coverSettled);
+  else fontsReady.then(() => wrap(new THREE.CanvasTexture(drawCoverWrap(book.userData.project))));
 }
 
 // Unlit — page/cover/paper surfaces should read as true, consistent
@@ -1192,17 +1292,104 @@ function applyCoverWrap(book, imageUrl) {
 // was giving pages and spines a dark, shadowed, hard-to-read tint).
 const pageEdgeMaterial = new THREE.MeshBasicMaterial({ color: 0xe6e6e3, toneMapped: false });
 
+// The sheets seen end-on, along the top and fore-edge of a closed book.
+const pageBlockMaterial = new THREE.MeshStandardMaterial({
+  roughness: 0.95,
+  map: (() => {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 4;
+    const ctx = c.getContext("2d");
+    for (let x = 0; x < 256; x++) {
+      const v = 196 + Math.round(((x * 7919) % 31) + (x % 3 === 0 ? -14 : 0));
+      ctx.fillStyle = `rgb(${v},${v - 5},${v - 16})`;
+      ctx.fillRect(x, 0, 1, 4);
+    }
+    const texture = new THREE.CanvasTexture(c);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  })(),
+});
+
+// A closed hardback: two thin boards, a gently rounded spine, and a block of
+// pages set back inside them. One geometry for every book. Material slots:
+// 0 front cover, 1 back cover, 2 leather edges, 3 page block, 4 spine.
+let bookGeometry = null;
+function getBookGeometry() {
+  if (bookGeometry) return bookGeometry;
+  const [w, h, d] = [bookWidth / 2, bookHeight / 2, bookDepth / 2];
+  const board = 0.011;
+  const inset = 0.014; // how far the boards overhang the pages
+  const bulge = 0.02;
+  const steps = 16;
+  const faces = [[], [], [], [], []];
+  // corners anticlockwise from the bottom left as you look at the face
+  const quad = (slot, a, b, c, e, normals) => {
+    const uvs = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const corners = [a, b, c, e];
+    let n = normals;
+    if (!n) {
+      const u = new THREE.Vector3().subVectors(new THREE.Vector3(...b), new THREE.Vector3(...a));
+      const v = new THREE.Vector3().subVectors(new THREE.Vector3(...e), new THREE.Vector3(...a));
+      const flat = u.cross(v).normalize().toArray();
+      n = [flat, flat, flat, flat];
+    }
+    for (const i of [0, 1, 2, 0, 2, 3]) faces[slot].push({ p: corners[i], n: n[i], uv: uvs[i] });
+  };
+  // an upright slab between x0 and x1; `slots` picks a material per face
+  const slab = (x0, x1, y, z0, z1, slots) => {
+    const { right, left, top, front, rear } = slots;
+    if (right !== undefined) quad(right, [x1, -y, z1], [x1, -y, z0], [x1, y, z0], [x1, y, z1]);
+    if (left !== undefined) quad(left, [x0, -y, z0], [x0, -y, z1], [x0, y, z1], [x0, y, z0]);
+    if (top !== undefined) {
+      quad(top, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]);
+      quad(top, [x0, -y, z0], [x1, -y, z0], [x1, -y, z1], [x0, -y, z1]);
+    }
+    if (front !== undefined) quad(front, [x0, -y, z1], [x1, -y, z1], [x1, y, z1], [x0, y, z1]);
+    if (rear !== undefined) quad(rear, [x1, -y, z0], [x0, -y, z0], [x0, y, z0], [x1, y, z0]);
+  };
+  slab(w - board, w, h, -d, d, { right: 0, left: 2, top: 2, rear: 2 });
+  slab(-w, -w + board, h, -d, d, { right: 2, left: 1, top: 2, rear: 2 });
+  slab(-w + board, w - board, h - inset, -d + inset, d - 0.004, { top: 3, rear: 3 });
+  for (let i = 0; i < steps; i++) {
+    const at = (k) => {
+      const t = (k / steps) * 2 - 1;
+      return { x: t * w, z: d + bulge * (1 - t * t), n: new THREE.Vector3((2 * bulge * t) / w, 0, 1).normalize().toArray() };
+    };
+    const [a, b] = [at(i), at(i + 1)];
+    const from = faces[4].length;
+    quad(4, [a.x, -h, a.z], [b.x, -h, b.z], [b.x, h, b.z], [a.x, h, a.z], [a.n, b.n, b.n, a.n]);
+    faces[4].slice(from).forEach((v) => (v.uv = [(i + v.uv[0]) / steps, v.uv[1]]));
+    // the leather folded over at the head and tail of the spine
+    quad(2, [a.x, h, a.z], [b.x, h, b.z], [b.x, h, d - 0.012], [a.x, h, d - 0.012]);
+    quad(2, [a.x, -h, d - 0.012], [b.x, -h, d - 0.012], [b.x, -h, b.z], [a.x, -h, a.z]);
+  }
+  bookGeometry = new THREE.BufferGeometry();
+  const all = faces.flat();
+  bookGeometry.setAttribute("position", new THREE.Float32BufferAttribute(all.flatMap((v) => v.p), 3));
+  bookGeometry.setAttribute("normal", new THREE.Float32BufferAttribute(all.flatMap((v) => v.n), 3));
+  bookGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(all.flatMap((v) => v.uv), 2));
+  let start = 0;
+  faces.forEach((list, slot) => {
+    bookGeometry.addGroup(start, list.length, slot);
+    start += list.length;
+  });
+  return bookGeometry;
+}
+
 // Row lighting. Books are unlit materials (readable cover art), so "light" is
 // their colour scaled between bookDim (off) and full (on).
-const bookDim = 0.6;
+const bookDim = 0.86;
+// Tuned so a lit cover comes back as deep as its file. Reflections are kept very
+// low on purpose: on leather this dark, any sheen turns it chalky.
+const leatherLight = 0xf4f4f4;
 const rowHitMaterial = new THREE.MeshBasicMaterial();
-const ledOffColour = new THREE.Color(0x5a5d63);
-const ledOnColour = new THREE.Color(0xfff1dc); // a warm white
+const ledOnColour = new THREE.Color(0xffe9cc);
 function setBookLight(book, level) {
   const k = bookDim + (1 - bookDim) * level;
   book.userData.litMaterials.forEach((m) => m.color.copy(m.userData.base).multiplyScalar(k));
 }
-// bright at the top (by the LED), fading out halfway down the books
+// bright under the board, fading out halfway down the books
 const lightWashTexture = (() => {
   const c = document.createElement("canvas");
   c.width = 4;
@@ -1227,40 +1414,17 @@ const lightWashTexture = (() => {
 // ("flush left"), wrapping to the next row once `booksPerRow` is reached.
 // -----------------------------------------------------------------------
 
-const bookDropOffset = 0.16;
-
-// Each book starts lifted a touch above its resting spot on the shelf and
-// falls down with a soft bounce, staggered book-to-book so they knock
-// into place in sequence instead of snapping all at once. Called once per
-// shelf on load, and again on whichever shelf lands at the front any time
-// the carousel finishes rotating (see navigateCarousel in section 6b), so
-// re-settling always reads the same way.
-function dropBooksIntoPlace(books, { stagger = 0.03, delay = 0.1 } = {}) {
+// On load the books slide forward into place, a short stagger apart. Calm on
+// purpose: the bounce and overshoot this used to have read as a toy.
+function settleBooksIntoPlace(books) {
   books.forEach((book, i) => {
-    const restY = book.userData.restPosition.y;
-    book.position.y = restY + bookDropOffset;
-    gsap.to(book.position, {
-      y: restY,
-      duration: 0.5,
-      delay: delay + i * stagger,
-      ease: "bounce.out",
-    });
+    const restZ = book.userData.restPosition.z;
+    gsap.fromTo(
+      book.position,
+      { z: restZ - 0.12 },
+      { z: restZ, duration: T(0.6), delay: T(0.12 + i * 0.05), ease: "power3.out" }
+    );
   });
-}
-
-// A quick appearance pop on the shelf's own group — it grows in from
-// slightly smaller than its real size up to full scale with a snappy
-// overshoot, reading as the cabinet materializing into place rather
-// than a squash landing on impact. Called on spawn, and again — see
-// navigateCarousel in section 6b — while the carousel's rotation is
-// still finishing (not after it fully stops), so the shelf is already
-// popping into view as it arrives instead of standing still first.
-function dropShelfIntoPlace(group, { duration = 0.35, delay = 0 } = {}) {
-  gsap.fromTo(
-    group.scale,
-    { x: 0.8, y: 0.8, z: 0.8 },
-    { x: 1, y: 1, z: 1, duration, delay, ease: "back.out(2.2)" }
-  );
 }
 
 function buildBookshelf(shelfData) {
@@ -1288,12 +1452,11 @@ function buildBookshelf(shelfData) {
 
   const backPanel = new THREE.Mesh(roundedBox(outerWidth, cabinetHeight, frameThickness), backWoodMaterial);
   backPanel.position.set(0, cabinetCenterY, -shelfDepth / 2 - frameThickness / 2);
-  backPanel.receiveShadow = true;
   shelfGroup.add(backPanel);
 
   // ---- books ----
   const shelfBooks = [];
-  const leftEdgeX = -shelfWidth / 2 + bookWidth / 2 + 0.04;
+  const leftEdgeX = -shelfWidth / 2 + bookWidth / 2 + 0.06;
 
   // Row 1 is the top row, Row 2 the one below it (see rowContainers). Books
   // beyond what fits across a row wrap onto the next row down.
@@ -1306,46 +1469,24 @@ function buildBookshelf(shelfData) {
     const row = Math.max(0, numberOfRows - 1 - rowsFromTop);
     const col = taken % booksPerRow;
 
-    const geometry = new RoundedBoxGeometry(bookWidth, bookHeight, bookDepth, 5, 0.03) // soft corners, not knife edges;
-    // white when a cover image is coming — a material multiplies its map
-    // by this color, so anything but white would tint the artwork (see
-    // the identical note on the page-front material above)
-    const coverFallbackColor = project.coverImage ? 0xffffff : project.color;
-    // Unlit, like the open-book pages and drawer papers — a lit material
-    // here would pick up the cabinet's directional lights as
-    // shadow/highlight gradients across the cover art and spine title,
-    // making them hard to read depending on viewing angle.
-    const coverMaterialOptions = { color: coverFallbackColor };
-    const frontCoverMaterial = new THREE.MeshBasicMaterial(coverMaterialOptions);
-    const backCoverMaterial = new THREE.MeshBasicMaterial(coverMaterialOptions);
-    // no cover art yet? fall back to an auto-labelled spine using the folder name
-    const spineMaterial = project.coverImage
-      ? new THREE.MeshBasicMaterial(coverMaterialOptions)
-      : new THREE.MeshBasicMaterial({
-          ...coverMaterialOptions,
-          map: createSpineTexture(project.title, project.color),
-        });
+    const geometry = getBookGeometry();
+    // Lit, so the rounded spines catch the light and the books shade each other.
+    // Leather is matte with a faint sheen; the artwork carries its own grain.
+    const coverMaterialOptions = { color: leatherLight, roughness: 0.85, metalness: 0, envMapIntensity: 0.12 };
+    const frontCoverMaterial = new THREE.MeshStandardMaterial(coverMaterialOptions);
+    const backCoverMaterial = new THREE.MeshStandardMaterial(coverMaterialOptions);
+    const spineMaterial = new THREE.MeshStandardMaterial(coverMaterialOptions);
+    const boardMaterial = new THREE.MeshStandardMaterial({ ...coverMaterialOptions, color: new THREE.Color(project.color).multiply(new THREE.Color(leatherLight)) });
 
     // own copy of the page-edge material, so each row can be lit on its own
-    const edgeMaterial = pageEdgeMaterial.clone();
+    const edgeMaterial = pageBlockMaterial.clone();
 
-    // Face order for Box/RoundedBox geometry: [+x, -x, +y, -y, +z, -z]
-    const materials = [
-      frontCoverMaterial, // +x, front cover
-      backCoverMaterial, // -x, back cover
-      edgeMaterial,
-      edgeMaterial,
-      spineMaterial, // +z, facing the viewer
-      backCoverMaterial,
-    ];
+    // the order getBookGeometry() numbers its faces in
+    const materials = [frontCoverMaterial, backCoverMaterial, boardMaterial, edgeMaterial, spineMaterial];
 
     const book = new THREE.Mesh(geometry, materials);
     book.castShadow = true;
     book.receiveShadow = true;
-    if (project.coverImage) {
-      applyCoverWrap(book, project.coverImage);
-    }
-
     const x = leftEdgeX + col * (bookWidth + gap);
     const y = shelfBaseY + bookHeight / 2 + row * (bookAreaHeight + frameThickness);
     const restPosition = new THREE.Vector3(x, y, 0);
@@ -1366,29 +1507,64 @@ function buildBookshelf(shelfData) {
 
     // the row light (see rowLights below) scales these colours; base is full brightness
     book.userData.shelfRow = row;
-    book.userData.litMaterials = [frontCoverMaterial, backCoverMaterial, edgeMaterial, spineMaterial];
+    book.userData.litMaterials = [frontCoverMaterial, backCoverMaterial, boardMaterial, edgeMaterial, spineMaterial];
     book.userData.litMaterials.forEach((m) => (m.userData.base = m.color.clone()));
     setBookLight(book, 0);
 
+    applyCoverWrap(book, project.coverImage);
     shelfGroup.add(book);
     shelfBooks.push(book);
   });
 
+  // ---- face-out covers ----
+  // One cover per row stands facing you, the way a bookshop shows a title it
+  // wants you to notice. It starts as the row's first book and changes to
+  // whichever spine you point at, so you see the cover before you commit.
+  // A row with more than four books needs the space, so it goes without.
+  const displays = [];
+  for (let row = 0; row < numberOfRows; row++) {
+    const books = shelfBooks.filter((b) => b.userData.shelfRow === row);
+    if (books.length === 0 || books.length > 4) continue;
+    const face = new THREE.MeshStandardMaterial({ color: leatherLight, roughness: 0.85, envMapIntensity: 0.12 });
+    const edge = new THREE.MeshStandardMaterial({ roughness: 0.9, envMapIntensity: 0.12 });
+    const pagesMaterial = pageBlockMaterial.clone();
+    const display = new THREE.Mesh(getBookGeometry(), [face, edge, edge, pagesMaterial, edge]);
+    display.rotation.order = "XYZ";
+    display.rotation.set(-0.07, -Math.PI / 2, 0); // cover to the front, leaning back a touch
+    display.scale.x = 0.5;
+    display.position.set(
+      shelfWidth / 2 - bookDepth / 2 - 0.1,
+      shelfBaseY + row * (bookAreaHeight + frameThickness) + bookHeight / 2 + 0.003,
+      0.02
+    );
+    display.castShadow = true;
+    display.userData = { display: true, book: null };
+    const show = (book, animate = true) => {
+      if (display.userData.book === book && face.map === book.material[0].map) return;
+      display.userData.book = book;
+      face.map = book.material[0].map;
+      face.needsUpdate = true;
+      edge.color.set(book.userData.project.color).multiplyScalar(0.55);
+      if (animate) gsap.fromTo(face.color, { r: 0.2, g: 0.2, b: 0.2 }, { ...new THREE.Color(leatherLight), duration: T(0.3), ease: "power2.out" });
+      invalidate(2);
+    };
+    display.userData.show = show;
+    books.forEach((book) => {
+      book.userData.display = display;
+      book.userData.onCover = () => display.userData.book === book && show(book, false);
+    });
+    display.userData.book = books[0];
+    shelfGroup.add(display);
+    displays.push(display);
+  }
+
   // ---- row lights ----
-  // A slim LED strip under the board above each row, plus a soft wash of light
-  // falling down the spines. Off, the books sit dimmed; hovering a book turns
-  // its row's light on (setLitRow).
+  // A soft wash of light falling down the spines. Off, the books sit slightly
+  // dimmed; pointing at a book turns its row's light on (setLitRow).
   const rowLights = [];
   const rowHits = [];
   for (let row = 0; row < numberOfRows; row++) {
     const rowTopY = shelfBaseY + row * (bookAreaHeight + frameThickness) + bookAreaHeight;
-    const led = new THREE.Mesh(
-      new THREE.BoxGeometry(shelfWidth - 0.12, 0.012, 0.018),
-      new THREE.MeshBasicMaterial({ color: ledOffColour, toneMapped: false })
-    );
-    led.position.set(0, rowTopY - 0.008, shelfDepth / 2 - 0.05);
-    shelfGroup.add(led);
-
     const wash = new THREE.Mesh(
       new THREE.PlaneGeometry(shelfWidth, bookAreaHeight),
       new THREE.MeshBasicMaterial({
@@ -1405,17 +1581,24 @@ function buildBookshelf(shelfData) {
     wash.raycast = () => {}; // never steals a hover from the books behind it
     shelfGroup.add(wash);
 
+    const shade = new THREE.Mesh(
+      new THREE.PlaneGeometry(shelfWidth, bookAreaHeight),
+      new THREE.MeshBasicMaterial({ map: alcoveShadeTexture, transparent: true, depthWrite: false, toneMapped: false })
+    );
+    shade.position.set(0, rowTopY - bookAreaHeight / 2, -shelfDepth / 2 + 0.003);
+    shade.raycast = () => {};
+    shelfGroup.add(shade);
+
     // The row's hover target: the whole opening, empty slots included. Never
     // drawn (visible = false), but raycasts still hit it.
     const hitArea = new THREE.Mesh(new THREE.PlaneGeometry(shelfWidth, bookAreaHeight), rowHitMaterial);
     hitArea.visible = false;
     hitArea.position.set(0, rowTopY - bookAreaHeight / 2, shelfDepth / 2);
-    // physical rows count up from the bottom; Row 1 (info.txt) is the top one
-    hitArea.userData = { shelfRow: row, infoRow: numberOfRows - row };
+    hitArea.userData = { shelfRow: row };
     shelfGroup.add(hitArea);
     rowHits.push(hitArea);
 
-    rowLights.push({ level: 0, led, wash, books: shelfBooks.filter((b) => b.userData.shelfRow === row) });
+    rowLights.push({ level: 0, wash, books: shelfBooks.filter((b) => b.userData.shelfRow === row) });
   }
 
   // No drawer any more. These stand-ins keep the drawer/paper code paths
@@ -1427,17 +1610,10 @@ function buildBookshelf(shelfData) {
   const noop = () => {};
   const [peekDrawer, unpeekDrawer, openDrawer, closeDrawer] = [noop, noop, noop, noop];
 
-  // ---- spawn-in ----
-  // The cabinet lands with a quick squash and the books drop into place
-  // right alongside it — both fire together the moment the shelf is in
-  // position, rather than one after the other.
-  dropShelfIntoPlace(shelfGroup);
-  dropBooksIntoPlace(shelfBooks);
-
   return {
     name: shelfData.name,
-    info: shelfData.info,
-    rowInfo: shelfData.rowInfo,
+    rowHeadings: shelfData.rowHeadings,
+    displays,
     rowLights,
     rowHits,
     group: shelfGroup,
@@ -1451,60 +1627,6 @@ function buildBookshelf(shelfData) {
     openDrawer,
     closeDrawer,
   };
-}
-
-// -----------------------------------------------------------------------
-// 5d. THE SHELF-INFO PANEL
-// The #shelf-info header/body on the right of the screen (index.html) —
-// sourced from each shelf's own info.txt (see buildInfoForShelf above)
-// and swapped by the carousel setup below and by navigateCarousel()
-// whenever a different shelf becomes the active one. Declared here,
-// ahead of the carousel, since that setup calls it immediately.
-// -----------------------------------------------------------------------
-
-const shelfInfoPanel = document.getElementById("shelf-info");
-const shelfInfoHeader = document.getElementById("shelf-info-header");
-const shelfInfoBody = document.getElementById("shelf-info-body");
-const shelfInfoSwapMs = 250; // must match the CSS transition on #shelf-info's header/body
-
-// Which row's blurb is showing. It stays on the last hovered row when the
-// cursor leaves the books, so the text doesn't flicker between spines.
-let infoRow = 1;
-const infoFor = (shelf, row) => shelf.rowInfo[row] ?? shelf.info;
-
-// Hovering a book on another row swaps the blurb to that row's info.txt.
-function showInfoForRow(row) {
-  if (row === infoRow) return;
-  const before = infoFor(activeShelf, infoRow);
-  infoRow = row;
-  if (infoFor(activeShelf, row) === before) return;
-  shelfInfoPanel.classList.add("swapping");
-  clearTimeout(showInfoForRow.timer);
-  showInfoForRow.timer = setTimeout(() => {
-    const info = infoFor(activeShelf, infoRow);
-    shelfInfoHeader.textContent = info.header;
-    shelfInfoBody.textContent = info.body;
-    shelfInfoPanel.classList.remove("swapping");
-  }, shelfInfoSwapMs);
-}
-
-function updateShelfInfoPanel({ animate = true } = {}) {
-  infoRow = 1;
-  const apply = () => {
-    const info = infoFor(activeShelf, infoRow);
-    shelfInfoHeader.textContent = info.header;
-    shelfInfoBody.textContent = info.body;
-    syncBookList(true);
-  };
-  if (!animate) {
-    apply();
-    return;
-  }
-  shelfInfoPanel.classList.add("swapping");
-  setTimeout(() => {
-    apply();
-    shelfInfoPanel.classList.remove("swapping");
-  }, shelfInfoSwapMs);
 }
 
 // -----------------------------------------------------------------------
@@ -1548,146 +1670,8 @@ let currentShelfIndex = firstStockedShelf === -1 ? 0 : firstStockedShelf;
 let activeShelf = shelves[currentShelfIndex];
 let carouselRotationY = -currentShelfIndex * stepAngle;
 carouselGroup.rotation.y = carouselRotationY;
-updateShelfInfoPanel({ animate: false });
 
-// -----------------------------------------------------------------------
-// 6b. FLOOR ARROWS
-// Two flat, rounded arrow icons resting on the floor in front of the
-// shelf — click one to rotate the carousel by one slot, bringing the
-// previous/next bookshelf to the front. See navigateCarousel() and the
-// click/pointer-move handling in section 11 for how they're wired up.
-// -----------------------------------------------------------------------
-
-// A clean swept "swipe this way" arrow — a single tapered stroke curving
-// from near the shelf out and down to a point, same flat dark ink color
-// as the hero text and spine labels. Drawn once (curving down-left from
-// the top right); the right-hand arrow just mirrors this canvas
-// horizontally rather than needing its own separately-tuned curve.
-function createRotateArrowTexture(mirror) {
-  const w = 340;
-  const h = 200;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-
-  ctx.save();
-  if (mirror) {
-    ctx.translate(w, 0);
-    ctx.scale(-1, 1);
-  }
-
-  ctx.strokeStyle = "#2a2c2f";
-  ctx.lineWidth = 20;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  const start = { x: 35, y: h - 25 };
-  const control = { x: w * 0.68, y: h - 5 };
-  const end = { x: w - 55, y: h - 115 };
-
-  ctx.beginPath();
-  ctx.moveTo(start.x, start.y);
-  ctx.quadraticCurveTo(control.x, control.y, end.x, end.y);
-  ctx.stroke();
-
-  // arrowhead at the curve's end — a quadratic bezier's end tangent
-  // points from its control point to its end point, so that gives the
-  // arrowhead the correct direction of travel
-  const angle = Math.atan2(end.y - control.y, end.x - control.x);
-  const headLength = 34;
-  const headSpread = 0.5;
-  ctx.beginPath();
-  ctx.moveTo(
-    end.x - headLength * Math.cos(angle - headSpread),
-    end.y - headLength * Math.sin(angle - headSpread)
-  );
-  ctx.lineTo(end.x, end.y);
-  ctx.lineTo(
-    end.x - headLength * Math.cos(angle + headSpread),
-    end.y - headLength * Math.sin(angle + headSpread)
-  );
-  ctx.stroke();
-
-  ctx.restore();
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-const arrowWidth = 0.85;
-const arrowHeight = 0.5;
-// Spread wider than the shelf itself and out in front of it, flanking
-// the cabinet the way they do in the reference layout, rather than
-// tucked in tight against the legs.
-const arrowGapFromCenter = outerWidth / 2 + 0.55;
-const arrowZ = shelfDepth / 2 + 0.15;
-const arrowY = shadowCatcher.position.y + 0.002; // just above the shadow catcher to avoid z-fighting
-
-// A png dropped into src/assets/arrows/ replaces the arrow the code draws.
-// With only "arrow.png" there, the left arrow is the same image flipped
-// horizontally (repeat.x = -1), so one file is enough for both sides; a
-// dedicated "arrow-left.png" is used exactly as supplied instead.
-function arrowTexture(direction) {
-  const side = direction < 0 ? "arrow-left" : "arrow-right";
-  const sided = assetByStem(arrowImageModules, [side]);
-  const shared = assetByStem(arrowImageModules, ["arrow"]);
-  const url = sided || shared;
-  if (!url) return createRotateArrowTexture(direction < 0);
-  const texture = textureLoader.load(url, () => invalidate());
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = maxAnisotropy;
-  // The plane lies flat on the floor (rotation.x = -90 degrees), which maps
-  // the image's top edge to the FAR side of the floor. Art drawn to be read
-  // head-on therefore lands upside down from the camera's point of view: an
-  // arrow that curves upwards on the page curves downwards on the floor.
-  // Flipping V puts the top of the image nearest the viewer, as drawn.
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.y = -1;
-  texture.offset.y = 1;
-  if (!sided && direction < 0) {
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.repeat.x = -1;
-    texture.offset.x = 1;
-  }
-  return texture;
-}
-
-function createArrowMesh(direction) {
-  const geometry = new THREE.PlaneGeometry(arrowWidth, arrowHeight);
-  const material = new THREE.MeshBasicMaterial({
-    map: arrowTexture(direction),
-    transparent: true,
-  });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(direction * arrowGapFromCenter, arrowY, arrowZ);
-  mesh.userData.direction = direction;
-  scene.add(mesh);
-  return mesh;
-}
-
-const prevArrow = createArrowMesh(-1);
-const nextArrow = createArrowMesh(1);
-const carouselArrows = [prevArrow, nextArrow];
-
-// In portrait (see style.css), these floor-mounted 3D arrows are small
-// and easy to miss-tap, so #nav-prev/#nav-next — plain always-in-the-
-// same-spot DOM buttons docked to the canvas's edges — take over as the
-// actual carousel controls there, and these hide rather than compete
-// with them. matchMedia (not just the resize listener in section 12)
-// so a device that fires "orientationchange" without a matching resize
-// still gets caught.
 const portraitQuery = window.matchMedia("(orientation: portrait)");
-function updateArrowVisibility() {
-  const portrait = portraitQuery.matches;
-  carouselArrows.forEach((arrow) => {
-    arrow.visible = false; // shelf switching is switched off: one shelf only
-  });
-}
-updateArrowVisibility();
-portraitQuery.addEventListener("change", updateArrowVisibility);
 
 // Shelf switching is gone (one shelf), so the carousel never rotates. Kept
 // as a constant false because several input handlers still check it.
@@ -1706,35 +1690,6 @@ const pageWidth = 1.045; // 0.95 + 10%
 const pageHeight = 1.485; // 1.35 + 10%
 const pageThickness = 0.0018; // paper-thin — a 50-page pile should stay slim, not read as a block
 
-// Frame the whole cabinet-plus-drawer in view regardless of how the
-// shelf/book dimensions get tuned — fit both its height and width
-// within the camera's FOV (at the window's current aspect) and back off
-// however far the tighter of the two dimensions demands. Computed once
-// from the shared cabinet geometry (section 3), so it's valid for
-// whichever shelf the carousel brings to the front.
-//
-// The floor arrows (section 6b) sit lower than the legs AND closer to
-// the camera than the shelf's own face, so perspective drops them
-// further down the screen than their Y position alone would suggest —
-// padding sceneBottomY past arrowY keeps them from clipping the bottom
-// of the frame. They also flank the shelf wider than the cabinet itself,
-// so the horizontal fit below uses their spread, not just outerWidth.
-const sceneBottomY = Math.min(cabinetFloorY, arrowY) - 0.4;
-const sceneCenterY = (cabinetTopEdgeY + sceneBottomY) / 2;
-const sceneHeight = cabinetTopEdgeY - sceneBottomY;
-
-// keyLight is a directional light, so a point at height h casts its
-// shadow offset horizontally by h * (light.x / light.y) from directly
-// below it — the cabinet's own top edge casts the furthest-reaching
-// shadow, well past outerWidth or the arrows. Without this, a narrow
-// (portrait-column) camera fit the solid geometry tightly enough that
-// this shadow got clipped by the edge of the frame, reading as a
-// visible box drawn around the shelf. Padding by twice the offset
-// covers either horizontal direction, since which side actually needs
-// it depends on which way the carousel currently has the shelf turned.
-const shadowOffsetX = Math.abs(cabinetTopEdgeY * (keyLight.position.x / keyLight.position.y));
-const sceneWidth = Math.max(outerWidth, (arrowGapFromCenter + arrowWidth / 2) * 2) + shadowOffsetX * 2;
-
 // An open two-page spread's rough footprint, for fitting the reading
 // camera the same way the overview camera fits the cabinet below —
 // pageWidth * 2 for the left+right pages either side of the spine, plus
@@ -1746,7 +1701,7 @@ const spreadBookWidth = pageWidth * 2 + 0.2;
 const singlePageWidth = pageWidth;
 const openBookHeight = pageHeight;
 
-const framingMargin = 1.2; // a little breathing room around the edges
+const framingMargin = 1.26; // a little breathing room around the edges
 
 // How far back the camera needs to sit to fit a `width` x `height` object
 // at the camera's CURRENT aspect — the same fit-both-dimensions approach
@@ -1763,8 +1718,8 @@ function fitDistance(width, height, margin) {
 }
 
 const readingPosition = new THREE.Vector3(0, shelfCenterY, shelfDepth / 2 + 1.4);
-const overviewCameraPos = new THREE.Vector3(0, sceneCenterY, 0);
-const overviewTarget = new THREE.Vector3(0, sceneCenterY, 0);
+const overviewCameraPos = new THREE.Vector3(0, cabinetCenterY, 0);
+const overviewTarget = new THREE.Vector3(0, cabinetCenterY, 0);
 const readingCameraPos = new THREE.Vector3(readingPosition.x, readingPosition.y, 0);
 const readingTarget = readingPosition.clone();
 
@@ -1772,87 +1727,52 @@ const readingTarget = readingPosition.clone();
 // currently is. Called once here, and again on every resize/orientation
 // change (section 12) — #app isn't always the full viewport (portrait
 // layout, see style.css), so this has to stay reactive, not one-time.
-// On a phone the cabinet is mostly empty shelf and drawer, and the books end
-// up a thumbnail in the corner of it. Measure what is actually on the shelf
-// and frame that instead, with enough of the carcass left around it to still
-// read as a bookshelf. Returns false when there is nothing to look at.
-const bookSizeVec = new THREE.Vector3();
-const bookRestVec = new THREE.Vector3();
-const bookBoxTmp = new THREE.Box3();
-function framePortraitOnBooks() {
-  const books = activeShelf && activeShelf.shelfBooks;
-  if (!books || books.length === 0) return false;
-
-  // Measured from where each book RESTS, not from where it happens to be:
-  // this runs as the carousel starts turning, when the incoming shelf's books
-  // may still be mid drop-in, and a live reading framed the camera on an
-  // empty row. A rest position is also free of the carousel's rotation for
-  // height, since the carousel only ever turns about Y.
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const book of books) {
-    const rest = book.userData.restPosition;
-    const home = book.userData.homeGroup;
-    if (!rest || !home) return false;
-    bookBoxTmp.setFromObject(book);
-    bookBoxTmp.getSize(bookSizeVec);
-    const y = home.localToWorld(bookRestVec.copy(rest)).y;
-    minX = Math.min(minX, rest.x - bookSizeVec.x / 2);
-    maxX = Math.max(maxX, rest.x + bookSizeVec.x / 2);
-    minY = Math.min(minY, y - bookSizeVec.y / 2);
-    maxY = Math.max(maxY, y + bookSizeVec.y / 2);
-  }
-  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return false;
-
-  // Fit the books, but never closer than the cabinet itself: fitting the book
-  // cluster alone pushed the camera so close that the shelf they stand on
-  // left the frame, and a row of spines floating with no furniture around
-  // them loses the point of the metaphor. The vertical centring on the active
-  // row below is what actually fixed the original problem (books stranded in
-  // the top sixth of an empty cabinet); the zoom only ever needed to stop
-  // wasting the screen, not to crop the shelf out of it.
-  const distance = fitDistance(
-    Math.max((maxX - minX) * 1.5, outerWidth * 1.08),
-    (maxY - minY) * 1.6,
-    framingMargin
-  );
-  // Then keep the frame inside the cabinet. Books sit on one row, usually off
-  // to one side, so a frame centred on them alone hangs over the carcass edge
-  // and fills the gap with empty background, which just looks broken.
-  const halfHeight = Math.tan((camera.fov * Math.PI) / 360) * distance;
-  const halfWidth = halfHeight * camera.aspect;
-  const reachX = Math.max(0, outerWidth / 2 - halfWidth);
-  const lowestY = sceneBottomY + halfHeight;
-  const highestY = cabinetTopEdgeY - halfHeight;
-  const x = THREE.MathUtils.clamp((minX + maxX) / 2, -reachX, reachX);
-  const y =
-    highestY >= lowestY
-      ? THREE.MathUtils.clamp((minY + maxY) / 2, lowestY, highestY)
-      : (lowestY + highestY) / 2; // cabinet shorter than the frame: centre it
-  overviewTarget.set(x, y, 0);
-  overviewCameraPos.set(x, y, distance);
-  return true;
+//
+// The canvas always fills #app, but on a landscape screen the index panel
+// covers its left side. Rather than resize the canvas when a book opens (a
+// visible jump), the picture is slid sideways inside it: viewShift is that
+// slide in pixels, eased to zero while a book is open and back afterwards.
+const shelfPanel = document.getElementById("shelf-info");
+const viewShift = { x: 0, y: 0 };
+const overviewShift = { x: 0, y: 0 };
+function applyViewShift() {
+  const { width, height } = getViewportSize();
+  if (Math.abs(viewShift.x) < 0.5 && Math.abs(viewShift.y) < 0.5) camera.clearViewOffset();
+  else camera.setViewOffset(width, height, -viewShift.x, -viewShift.y, width, height);
+  invalidate(2);
 }
+function easeViewShift(to, duration) {
+  gsap.to(viewShift, { ...to, duration, ease: "sine.inOut", overwrite: "auto", onUpdate: applyViewShift });
+}
+
+// The index and the shelf are laid out as one group, centred on the screen with
+// a fixed gap between them. The shelf is as tall as the window allows, unless
+// that would make the group too wide, in which case it steps back to fit.
+const shelfGapPx = (width) => THREE.MathUtils.clamp(width * 0.075, 56, 132);
+const shelfGutterPx = (width) => Math.max(24, width * 0.05); // --gutter in base.css
 
 function updateCameraFraming() {
   const portrait = portraitQuery.matches;
-  // (no readingState check here: this runs once at start-up, before that
-  // variable exists, and while a book is open the overview camera is only
-  // where the view will return to anyway)
-  if (portrait && framePortraitOnBooks()) {
-    // framePortraitOnBooks has set the overview camera; fall through to the
-    // reading numbers below, which it does not touch
-  } else {
-    overviewTarget.set(0, sceneCenterY, 0);
-    overviewCameraPos.x = 0;
-    overviewCameraPos.y = sceneCenterY;
-    // phone: the floor arrows are hidden and the canvas is full width, so frame just the cabinet
-    overviewCameraPos.z = fitDistance(portrait ? outerWidth * 1.15 : sceneWidth, sceneHeight, framingMargin);
-  }
+  const { width, height } = getViewportSize();
+  const verticalFov = THREE.MathUtils.degToRad(camera.fov);
+  let distance = fitDistance(outerWidth, cabinetHeight, portrait ? 1.1 : framingMargin);
+  overviewShift.x = 0;
+  if (!portrait && shelfPanel) {
+    const pxAt = (d) => (outerWidth * height) / (2 * d * Math.tan(verticalFov / 2)); // the shelf's width on screen
+    const panel = shelfPanel.offsetWidth;
+    const gap = shelfGapPx(width);
+    const room = Math.max(120, width - 2 * shelfGutterPx(width) - panel - gap);
+    distance = (cabinetHeight / 2 / Math.tan(verticalFov / 2)) * framingMargin;
+    distance *= Math.max(1, pxAt(distance) / room);
+    const shelf = pxAt(distance);
+    const left = (width - panel - gap - shelf) / 2;
+    shelfPanel.style.left = `${Math.round(left)}px`;
+    overviewShift.x = left + panel + gap + shelf / 2 - width / 2;
+  } else if (shelfPanel) shelfPanel.style.left = "";
+  overviewShift.y = portrait ? 0 : Math.min(24, height * 0.025); // the nav takes the top edge
+  overviewCameraPos.z = distance + shelfDepth / 2;
   const readingWidth = portrait ? singlePageWidth * 1.06 : spreadBookWidth;
-  readingCameraPos.z = readingPosition.z + fitDistance(readingWidth, openBookHeight, portrait ? 1.15 : 1.03);
+  readingCameraPos.z = readingPosition.z + fitDistance(readingWidth, openBookHeight, portrait ? 1.04 : 1.08);
   // phone: look at the middle of the right-hand page (the spine sits at the screen's left edge)
   readingCameraPos.x = readingTarget.x = readingPosition.x + (portrait ? pageWidth / 2 + 0.01 : 0);
 }
@@ -1860,6 +1780,8 @@ updateCameraFraming();
 
 camera.position.copy(overviewCameraPos);
 controls.target.copy(overviewTarget);
+Object.assign(viewShift, overviewShift);
+applyViewShift();
 
 // While reading (a book spread/single page, or a paper), a one-finger
 // drag has to stay free for swipe-to-flip — see the activePointers
@@ -1896,7 +1818,7 @@ function setReadingSharpness(on) {
 // the reader to find out which half is dead.
 const keyHintEl = document.getElementById("key-hint");
 const shelfKeyHintText = keyHintEl ? keyHintEl.textContent : "";
-const readingKeyHintText = "\u2190 \u2192 turn page \u00b7 drag a page \u00b7 scroll to zoom \u00b7 Esc back";
+const readingKeyHintText = "Drag a page or use the arrow keys. Scroll to zoom, Esc to close.";
 function setKeyHintMode(reading) {
   if (!keyHintEl) return;
   keyHintEl.textContent = reading ? readingKeyHintText : shelfKeyHintText;
@@ -1941,6 +1863,7 @@ function enterReadingControls() {
 function exitReadingControls() {
   readingZoomed = false;
   controls.enablePan = false;
+  controls.enableZoom = false;
   controls.enabled = true;
   controls.enableRotate = true;
   controls.minDistance = 1.5;
@@ -1961,10 +1884,7 @@ const dimOpacity = 0.84;
 // Everything behind the dimming sheet. Hidden outright while a book is open.
 function setCabinetVisible(visible) {
   carouselGroup.visible = visible;
-  shadowCatcher.visible = visible;
-  // portrait hides the floor arrows anyway, so let that rule decide on the way back
-  if (visible) updateArrowVisibility();
-  else carouselArrows.forEach((arrow) => (arrow.visible = false));
+  floorShadow.visible = visible;
   if (visible) dirtyShadows(400);
   invalidate(2);
 }
@@ -2273,9 +2193,18 @@ function buildTabs(project, pageHinges, sectionLeafStart) {
   return tabs.filter(Boolean);
 }
 
+let counterFadeTimer = 0;
 function updateReadingUI() {
-  const total = readingState.pageHinges.length;
-  readingCounter.textContent = `${Math.min(readingState.currentIndex + 1, total)} / ${total}`;
+  // counted in pages, not in leaves: a spread shows two pages at a time
+  const total = readingState.project.pages.length;
+  const index = readingState.currentIndex;
+  const first = readingState.mode === "single" ? index + 1 : Math.max(1, index * 2);
+  const last = readingState.mode === "single" ? first : Math.min(total, index * 2 + 1);
+  readingCounter.textContent = last > first ? `Pages ${first} to ${last} of ${total}` : `Page ${Math.min(first, total)} of ${total}`;
+  // show where you are for a moment on every turn, then get off the page
+  document.body.classList.remove("counter-faded");
+  clearTimeout(counterFadeTimer);
+  counterFadeTimer = setTimeout(() => document.body.classList.add("counter-faded"), 1800);
   readingPrev.disabled = readingState.currentIndex === 0;
   readingNext.disabled = readingState.currentIndex >= readingState.maxIndex;
 }
@@ -2688,7 +2617,7 @@ function openBook(book) {
   readingTitle.textContent = project.title;
   syncBookUrl(project); // this book now has its own address
   readingPanel.classList.add("visible");
-  updatePreviewPanel(); // readingState is set above, so this hides the preview panel
+  syncBookList();
 
   // The title page is carried by the cover sheet now, so the separate left-hand page stays hidden
   built.leftCover.visible = false;
@@ -2786,6 +2715,7 @@ function openBook(book) {
 
   gsap.to(camera.position, { ...readingCameraPos, duration: beat1 + beat2, ease: "sine.inOut", overwrite: "auto" });
   gsap.to(controls.target, { ...readingTarget, duration: beat1 + beat2, ease: "sine.inOut", overwrite: "auto" });
+  easeViewShift({ x: 0, y: 0 }, beat1 + beat2);
   announce(`Opened ${project.title}. Page 1 of ${project.pages.length}.`);
   playThud();
 }
@@ -2851,6 +2781,8 @@ function closeBook() {
       readingState = null;
       document.body.classList.remove("closing-book"); // closed properly: the shelf blurb can come back
       syncBookList();
+      openedFromIndex?.focus({ preventScroll: true }); // back to where the reader was
+      openedFromIndex = null;
       announce("Closed the book.");
     },
   });
@@ -2888,6 +2820,7 @@ function closeBook() {
   });
   gsap.to(camera.position, { ...overviewCameraPos, duration: total, ease: "sine.inOut", overwrite: "auto" });
   gsap.to(controls.target, { ...overviewTarget, duration: total, ease: "sine.inOut", overwrite: "auto" });
+  easeViewShift({ ...overviewShift }, total);
 }
 
 // -----------------------------------------------------------------------
@@ -2946,7 +2879,7 @@ function pullOut(book, { instant = false } = {}) {
   const out = {
     x: book.userData.restPosition.x,
     y: book.userData.restPosition.y,
-    z: book.userData.restPosition.z + 1.3,
+    z: book.userData.restPosition.z + 0.3,
   };
   if (instant) {
     gsap.killTweensOf(book.position); // drop any slide already in flight
@@ -3072,59 +3005,81 @@ paperNext.addEventListener("click", () => paperFlip(1));
 paperClose.addEventListener("click", closePaperView);
 
 // -----------------------------------------------------------------------
-// 10b. THE PREVIEW PANEL
-// A book's title IS its folder name under its shelf's pages/ (see
-// section 2). This panel is read-only — it just shows which book is
-// currently pulled partway out, while it's not yet open.
+// 10b. THE INDEX
+// Every book, by name, beside the shelf (below it on a phone). The shelf shows
+// what there is; the index says what each one is, works with one click or tap,
+// and is an ordinary list of buttons for anyone on a keyboard or screen reader.
 // -----------------------------------------------------------------------
 
-const previewPanel = document.getElementById("preview-panel");
-const previewTitle = document.getElementById("preview-title");
+const indexButtons = new Map(); // book -> button
+let openedFromIndex = null;
 
-// --- phone: a row of book buttons under the shelf (portrait layout, see
-// style.css). Tapping the thin spines of a shelf-full of books is fiddly, so
-// every book also gets a big button: tap once to pull it out, tap again to open.
-
-// The chip strip scrolls sideways on a phone, but a row of chips that simply
-// stops at the screen edge gives no sign of it. Fade the edge you can still
-// scroll towards, and only that one.
-function updateBookListFade() {
+function buildBookList() {
   if (!bookListEl) return;
-  const slack = bookListEl.scrollWidth - bookListEl.clientWidth;
-  const atStart = bookListEl.scrollLeft <= 2;
-  const atEnd = bookListEl.scrollLeft >= slack - 2;
-  bookListEl.classList.toggle("fade-start", slack > 4 && !atStart);
-  bookListEl.classList.toggle("fade-end", slack > 4 && !atEnd);
-}
-if (bookListEl) {
-  bookListEl.addEventListener("scroll", updateBookListFade, { passive: true });
-  window.addEventListener("resize", updateBookListFade);
+  bookListEl.replaceChildren();
+  const rows = new Map();
+  activeShelf.shelfBooks.forEach((book) => {
+    const { row } = book.userData.project;
+    if (!rows.has(row)) rows.set(row, []);
+    rows.get(row).push(book);
+  });
+  rows.forEach((books, row) => {
+    const heading = document.createElement("h2");
+    heading.textContent = activeShelf.rowHeadings[row] ?? `Row ${row}`;
+    const list = document.createElement("ul");
+    books.forEach((book) => {
+      const { title, blurb, pages, color, accent, coverImage } = book.userData.project;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "book-link";
+      const swatch = document.createElement("i");
+      swatch.style.backgroundColor = accent ?? `#${color.toString(16).padStart(6, "0")}`;
+      // the front panel of the book's own jacket (see .book-link i in style.css)
+      if (coverImage) swatch.style.backgroundImage = `url("${coverImage}")`;
+      swatch.setAttribute("aria-hidden", "true");
+      const name = document.createElement("strong");
+      name.textContent = title;
+      const note = document.createElement("span");
+      note.textContent = blurb;
+      const count = document.createElement("small");
+      count.textContent = pages.length === 1 ? "1 page" : `${pages.length} pages`;
+      button.append(swatch, name, note, count);
+      button.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && pickFromIndex(book));
+      button.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && pickFromIndex(null));
+      button.addEventListener("focus", () => button.matches(":focus-visible") && pickFromIndex(book));
+      button.addEventListener("click", () => {
+        if (readingState || paperReadingState) return;
+        openedFromIndex = button;
+        openFromShelf(book);
+      });
+      indexButtons.set(book, button);
+      const item = document.createElement("li");
+      item.append(button);
+      list.append(item);
+    });
+    bookListEl.append(heading, list);
+  });
 }
 
-function syncBookList(rebuild = false) {
-  if (!bookListReady || !bookListEl) return;
-  requestAnimationFrame(updateBookListFade);
-  const books = activeShelf.shelfBooks;
-  if (rebuild || bookListShelf !== activeShelf) {
-    bookListShelf = activeShelf;
-    bookListEl.replaceChildren();
-    books.forEach((book) => {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "book-chip";
-      chip.addEventListener("click", () => selectBookFromList(book));
-      bookListEl.appendChild(chip);
-    });
-  }
-  [...bookListEl.children].forEach((chip, i) => {
-    const book = books[i];
-    const title = book.userData.project.title;
-    const selected = hoveredBook === book && !readingState;
-    chip.classList.toggle("selected", selected);
-    chip.setAttribute("aria-pressed", String(selected));
-    chip.textContent = selected ? `Open ${title} \u203A` : title;
-    if (selected) chip.scrollIntoView({ inline: "nearest", block: "nearest" });
-  });
+function pickFromIndex(book) {
+  if (readingState || paperReadingState) return;
+  keyboardBookIndex = book ? activeShelf.shelfBooks.indexOf(book) : -1;
+  setHoveredBook(book);
+}
+
+function syncBookList() {
+  if (!bookListReady) return;
+  indexButtons.forEach((button, book) => button.classList.toggle("selected", hoveredBook === book && !readingState));
+}
+
+// Opens a book from wherever it is: still on the shelf, or already drawn out.
+function openFromShelf(book) {
+  if (book.userData.state === "shelved") pullOut(book);
+  gsap.killTweensOf(book.position); // openBook animates it from exactly here
+  hoveredBook = null;
+  keyboardBookIndex = -1;
+  setLitRow(null);
+  openBook(book);
 }
 
 // The single owner of "which book is currently pulled out". Three different
@@ -3147,8 +3102,7 @@ function setLitRow(row) {
       ease: "power2.out",
       overwrite: true,
       onUpdate: () => {
-        light.led.material.color.copy(ledOffColour).lerp(ledOnColour, light.level);
-        light.wash.material.opacity = light.level * 0.22;
+        light.wash.material.opacity = light.level * 0.12;
         light.books.forEach((book) => setBookLight(book, light.level));
         invalidate(2);
       },
@@ -3173,23 +3127,9 @@ function setHoveredBook(book, { sound = false } = {}) {
     if (readingState && readingState.project === other.userData.project) continue;
     pushBack(other);
   }
-  if (hoveredBook) showInfoForRow(hoveredBook.userData.project.row ?? 1);
+  hoveredBook?.userData.display?.userData.show(hoveredBook);
   setLitRow(hoveredBook ? hoveredBook.userData.shelfRow : null);
-  updatePreviewPanel();
-}
-
-function selectBookFromList(book) {
-  if (readingState || paperReadingState || isCarouselRotating) return;
-  if (hoveredBook === book && book.userData.state === "out") {
-    hoveredBook = null;
-    keyboardBookIndex = -1;
-    openBook(book);
-    syncBookList();
-    return;
-  }
-  keyboardBookIndex = activeShelf.shelfBooks.indexOf(book);
-  setHoveredBook(book, { sound: true });
-  announce(`${book.userData.project.title}. Tap again to open.`);
+  syncBookList();
 }
 
 // A fingertip is much bigger than a book spine: if a tap misses every book, open/select the nearest one
@@ -3210,16 +3150,6 @@ function pickBookNear(event) {
     }
   });
   return best;
-}
-
-function updatePreviewPanel() {
-  syncBookList();
-  if (hoveredBook && !readingState) {
-    previewTitle.textContent = hoveredBook.userData.project.title;
-    previewPanel.classList.add("visible");
-  } else {
-    previewPanel.classList.remove("visible");
-  }
 }
 
 // -----------------------------------------------------------------------
@@ -3248,13 +3178,14 @@ function setPointerFromEvent(event) {
   raycaster.setFromCamera(pointer, camera);
 }
 
+// A spine, or the face-out cover standing in for one.
+function bookUnderPointer() {
+  const hit = raycaster.intersectObjects([...activeShelf.shelfBooks, ...activeShelf.displays])[0]?.object;
+  return (hit?.userData.display === true ? hit.userData.book : hit) ?? null;
+}
+
 function onClick(event) {
-  if (
-    readingPanel.contains(event.target) ||
-    paperPanel.contains(event.target) ||
-    previewPanel.contains(event.target)
-  )
-    return;
+  if (readingPanel.contains(event.target) || paperPanel.contains(event.target)) return;
 
   // a swipe drag (see the pointerdown/move/up handlers below) already
   // flipped the page or the paper on release — don't also treat the
@@ -3325,15 +3256,9 @@ function onClick(event) {
     return;
   }
 
-  const hits = raycaster.intersectObjects(activeShelf.shelfBooks);
-  const tapped = hits.length > 0 ? hits[0].object : coarsePointer.matches ? pickBookNear(event) : null;
+  const tapped = bookUnderPointer() ?? (coarsePointer.matches ? pickBookNear(event) : null);
   if (tapped) {
-    const book = tapped;
-    if (book.userData.state === "shelved") {
-      pullOut(book);
-    } else if (book.userData.state === "out") {
-      openBook(book);
-    }
+    openFromShelf(tapped);
     return;
   }
 
@@ -3557,7 +3482,7 @@ function endBookDrag(commitAllowed) {
 
 function onPointerDown(event) {
   activePointers.add(event.pointerId);
-  if (!readingState && !paperReadingState && renderer.domElement.style.cursor === "grab") setCursor("grabbing");
+  if (!readingState && !paperReadingState && renderer.domElement.style.cursor === "default") setCursor("grabbing");
   if (!readingState && !paperReadingState) return;
   if (activePointers.size > 1) {
     dragStart = null;
@@ -3574,7 +3499,7 @@ function onPointerDown(event) {
 
 function onPointerUp(event) {
   activePointers.delete(event.pointerId);
-  if (renderer.domElement.style.cursor === "grabbing") setCursor(readingState || paperReadingState ? "grab" : "grab");
+  if (renderer.domElement.style.cursor === "grabbing") setCursor(readingState || paperReadingState ? "grab" : "default");
   if (bookDrag) {
     endBookDrag(true);
     return;
@@ -3649,15 +3574,6 @@ function setHoveredTab(tab) {
   if (hoveredTab) hoverTab(hoveredTab);
 }
 
-let hoveredArrow = null;
-
-function setHoveredArrow(arrow) {
-  if (arrow === hoveredArrow) return;
-  if (hoveredArrow) gsap.to(hoveredArrow.scale, { x: 1, y: 1, z: 1, duration: T(motion.hover), ease: motion.out });
-  hoveredArrow = arrow;
-  if (hoveredArrow) gsap.to(hoveredArrow.scale, { x: 1.15, y: 1.15, z: 1.15, duration: T(motion.hover), ease: motion.out });
-}
-
 // Hovering does the "pull a book partway out to see it" gesture; hovering
 // off it (or a fresh pointer move landing on nothing) settles it back —
 // clicking a book that's already pulled out is what opens it. The drawer
@@ -3716,9 +3632,6 @@ function onPointerMove(event) {
   }
   setPointerFromEvent(event);
 
-  const arrowHits = raycaster.intersectObjects(carouselArrows.filter((arrow) => arrow.visible));
-  setHoveredArrow(arrowHits.length > 0 ? arrowHits[0].object : null);
-
   let overDrawer = false;
   if (activeShelf.getDrawerState() !== "open") {
     const drawerHits = raycaster.intersectObject(activeShelf.drawerFrontPanel);
@@ -3730,19 +3643,17 @@ function onPointerMove(event) {
     if (!overDrawer) overDrawer = raycaster.intersectObjects(activeShelf.paperMeshes).length > 0;
   }
 
-  const hits = raycaster.intersectObjects(activeShelf.shelfBooks);
-  const hovered = hits.length > 0 ? hits[0].object : null;
+  const hovered = bookUnderPointer();
 
-  setCursor(hovered || overDrawer || arrowHits.length > 0 ? "pointer" : event.buttons ? "grabbing" : "grab");
+  setCursor(hovered || overDrawer ? "pointer" : event.buttons ? "grabbing" : "default");
 
   setHoveredBook(hovered, { sound: true });
 
-  // Between books, or over an empty slot: the row still lights up and shows
-  // its text, it just has no book to pull out.
+  // Between books, or over an empty slot: the row still lights up,
+  // it just has no book to pull out.
   if (!hovered) {
     const rowHit = raycaster.intersectObjects(activeShelf.rowHits)[0]?.object;
     setLitRow(rowHit ? rowHit.userData.shelfRow : null);
-    if (rowHit) showInfoForRow(rowHit.userData.infoRow);
   }
 }
 
@@ -3808,15 +3719,13 @@ function onKeyDown(event) {
   if (key === "ArrowDown") keyboardPickBook(1);
   else if (key === "ArrowUp") keyboardPickBook(-1);
   else if (key === "Enter" && hoveredBook && hoveredBook.userData.state === "out") {
-    const book = hoveredBook;
-    hoveredBook = null;
-    keyboardBookIndex = -1;
-    openBook(book);
+    openFromShelf(hoveredBook);
   } else if (key === "Escape") {
     if (hoveredBook && hoveredBook.userData.state === "out") pushBack(hoveredBook);
     hoveredBook = null;
     keyboardBookIndex = -1;
-    updatePreviewPanel();
+    setLitRow(null);
+    syncBookList();
     if (activeShelf.getDrawerState() === "open") activeShelf.closeDrawer();
   } else {
     return;
@@ -4008,9 +3917,9 @@ window.addEventListener("resize", hideSharpPages);
 // in with the Sound button in the reading bar, and the choice is remembered.
 // -----------------------------------------------------------------------
 
-let soundOn = true; // on unless the reader switched it off before
+let soundOn = false; // opt in: nobody expects a portfolio to make noise
 try {
-  soundOn = localStorage.getItem("shelf-sound") !== "off";
+  soundOn = localStorage.getItem("shelf-sound") === "on";
 } catch {
   /* storage blocked — keep the default */
 }
@@ -4282,20 +4191,6 @@ soundToggle.addEventListener("click", () => {
 });
 syncSoundToggle();
 
-// Sound is on out of the box, which is a surprise worth warning people about
-// exactly once. Shown on the first visit only, and never if they have already
-// turned it off.
-function maybeAnnounceSound() {
-  if (!soundOn) return;
-  try {
-    if (localStorage.getItem("shelf-sound-notice") === "seen") return;
-    localStorage.setItem("shelf-sound-notice", "seen");
-  } catch {
-    return; // storage blocked: better to stay quiet than nag on every visit
-  }
-  setTimeout(() => showToast("Sound is on. Use the speaker button in a book to mute it."), 1400);
-}
-
 // -----------------------------------------------------------------------
 // 11f. LOADING STATE
 // The covers are the only images fetched up front. Until they've arrived
@@ -4359,16 +4254,13 @@ function markLibraryReady() {
   libraryReady = true;
   invalidate(3);
   document.body.classList.add("ready");
-  // replay the shelf settling now that it's actually visible
-  dropShelfIntoPlace(activeShelf.group);
-  dropBooksIntoPlace(activeShelf.shelfBooks);
+  settleBooksIntoPlace(activeShelf.shelfBooks);
   const loader = document.getElementById("loader");
   if (loader) {
     loader.classList.add("done");
     setTimeout(() => loader.remove(), 700);
   }
   dirtyShadows(4000); // the shelf and books are still settling into place
-  maybeAnnounceSound();
   openBookFromUrl();
   // Compile the open-book shaders now, while the reader is still getting their
   // bearings, rather than during the first book's opening swing.
@@ -4379,7 +4271,7 @@ function markLibraryReady() {
   });
 }
 bookListReady = true;
-syncBookList(true);
+buildBookList();
 // never leave someone staring at a loader if an image is slow or missing
 setTimeout(markLibraryReady, 5000);
 if (coversPending === 0) markLibraryReady();
@@ -4403,6 +4295,7 @@ function refitCameraFraming() {
   camera.updateProjectionMatrix();
   renderer.setSize(width, height);
   updateCameraFraming();
+  applyViewShift();
   invalidate(3);
 }
 
@@ -4410,13 +4303,14 @@ function refitCameraFraming() {
 // toward either framing, so this snaps straight to whichever applies.
 function handleViewportResize() {
   refitCameraFraming();
-  updateArrowVisibility();
   if (readingState || paperReadingState) {
     camera.position.copy(readingCameraPos);
     controls.target.copy(readingTarget);
   } else {
     camera.position.copy(overviewCameraPos);
     controls.target.copy(overviewTarget);
+    Object.assign(viewShift, overviewShift);
+    applyViewShift();
   }
 }
 
@@ -4431,16 +4325,20 @@ window.addEventListener("resize", handleViewportResize);
 // and the plain white page showed below it as a brighter band. Watching the
 // element itself catches every one of those cases, at every window size.
 if (typeof ResizeObserver === "function") {
-  let lastWidth = 0;
-  let lastHeight = 0;
-  new ResizeObserver(() => {
+  let lastSize = "";
+  const observer = new ResizeObserver(() => {
     const { width, height } = getViewportSize();
     if (width === 0 || height === 0) return; // hidden, nothing to fit to
-    if (width === lastWidth && height === lastHeight) return;
-    lastWidth = width;
-    lastHeight = height;
-    refitCameraFraming();
-  }).observe(appEl);
+    const size = `${width}x${height}x${shelfPanel?.offsetWidth ?? 0}`;
+    if (size === lastSize) return;
+    lastSize = size;
+    // mid-read (or mid-animation) only the numbers are refreshed; the running
+    // tween carries the camera there. On the shelf the view snaps to fit.
+    if (readingState || paperReadingState) refitCameraFraming();
+    else handleViewportResize();
+  });
+  observer.observe(appEl);
+  if (shelfPanel) observer.observe(shelfPanel); // its width decides where the shelf sits
 }
 
 // Rubber-bands the camera's horizontal orbit back toward azimuthSoftLimit

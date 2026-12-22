@@ -6,7 +6,7 @@
 // converted to WebP, and the page loads the small version instead.
 //
 //   page images  -> max 1600 px wide
-//   covers       -> max 2000 px wide (a cover is three panels in one image)
+//   covers       -> max 2400 px wide (a cover is three panels in one image)
 //   paper images -> max 1600 px wide
 //
 // Page images used to be capped at 1024 px, which was the real reason the
@@ -24,14 +24,14 @@ import crypto from "node:crypto";
 const IMAGE_RE = /\.(png|jpe?g)$/i;
 
 function maxWidthFor(file) {
-  if (file.includes("/cover/")) return 2000;
+  if (file.includes("/cover/")) return 2400;
   if (file.includes("/papers/")) return 1600;
   return 1600;
 }
 
 // Pages are text, and text is what webp's quality setting shows first.
 function qualityFor(file) {
-  if (file.includes("/cover/")) return 82; // artwork: 82 is invisible
+  if (file.includes("/cover/")) return 66; // leather grain hides compression, and covers load up front
   return 88;
 }
 

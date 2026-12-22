@@ -10,22 +10,23 @@ Each folder holds:
 
 ```json
 {
-  "role": "UX/UI Designer · School project · 2025",
+  "role": "UX designer, school project, 2025",
   "title": "Project name",
-  "problem": "What was broken, for whom, in one line.",
-  "stats": [["27", "users surveyed"], ["3", "flows redesigned"], ["5/5", "preferred it"]],
-  "finding": "The single strongest finding, ideally with a number.",
-  "outcome": "Optional: what improved.",
+  "problem": "What was broken, for whom, in a sentence or two.",
+  "stats": [["27", "users surveyed"], ["3", "flows redesigned"], ["5 of 5", "preferred it"]],
+  "outcome": "What changed, and why.",
   "tags": ["UX Research", "Prototyping", "Mobile"],
   "link": "library.html?book=Folder Name",
   "hidden": true
 }
 ```
 
+  - `problem` and `outcome`: two sentences each at most. The case study has
+    the rest.
   - `tags`: only the first 3 are shown.
   - `stats`: up to 3 `[value, label]` pairs, shown as big numbers.
   - `link`: the process book. `library.html?book=<book folder name>` opens
-    that book straight away. Leave it out and the card says "Process book in
+    that book straight away. Leave it out and the card says "Case study in
     progress" instead of showing a button. `library.html` stays in the same
     tab; a full `https://...` URL opens a new one.
   - `prototype`: a Figma prototype link (Share > Copy prototype link, with
@@ -36,6 +37,6 @@ Each folder holds:
   - `hidden: true` keeps the card off the page (for unfinished projects).
 
 - Screenshots: any png/jpg/jpeg/webp in the folder. Up to 3, in filename
-  order (name them 1.png, 2.png, 3.png): entry screen, key screen (shown
-  biggest, in the middle), result. Shown flat with nothing laid over them,
-  so export them sharp (2x, same height).
+  order (name them 1.png, 2.png, 3.png). The second one is the key screen: it
+  stands upright in front, with the other two tilted behind it. Export them
+  sharp (2x, same height).

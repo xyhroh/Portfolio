@@ -1,73 +1,68 @@
 /* The floating page nav, shared by every page. The current page's link
    carries aria-current="page", which is both the visual "you are here"
-   and what screen readers announce. */
+   and what screen readers announce. The glass itself is in home/glass.css;
+   nav.js adds the slime pill that moves between links. */
 
 .nav-pill {
   position: fixed;
-  top: 20px;
+  top: 16px;
   left: 50%;
   z-index: 40; /* above the library canvas (10), under the home badge (50) */
   transform: translateX(-50%);
   display: flex;
-  gap: 2px;
+  width: min(560px, calc(100vw - 32px));
   padding: 5px;
-  border: 1px solid rgba(13, 13, 13, 0.08);
   border-radius: 999px;
-  background: rgba(244, 244, 244, 0.82);
-  backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -12px rgba(0, 0, 0, 0.18);
-  font-family: Geist, Inter, system-ui, sans-serif;
 }
 
 .nav-pill a {
-  padding: 9px 18px;
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  padding: 11px 12px;
   border-radius: 999px;
-  color: #555;
-  font-size: 14px;
-  font-weight: 500;
+  color: var(--ink);
+  font: 500 15px/1.4 var(--body);
+  text-align: center;
   text-decoration: none;
   white-space: nowrap;
-  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  transition: background-color 0.2s, color 0.25s;
 }
-
 .nav-pill a:hover {
-  background: #fff;
-  color: #0d0d0d;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  background: color-mix(in srgb, var(--ink), transparent 92%);
 }
 
+/* until nav.js has run, or without it: a plain marker */
 .nav-pill a[aria-current="page"] {
-  background: #0d0d0d;
-  color: #fff;
-  box-shadow: none;
+  background: color-mix(in srgb, var(--ink), transparent 88%);
+}
+.nav-pill.has-slime a[aria-current="page"] {
+  background: none;
+}
+
+/* The active link sits under a drop of clear glass, cut to a shape nav.js
+   redraws as it moves. Its colours are in home/glass.css. */
+.nav-slime,
+.nav-light {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+.nav-light {
+  z-index: 3;
+}
+.nav-light svg {
+  display: block;
+  overflow: visible;
 }
 
 @media (max-width: 520px) {
   .nav-pill {
-    top: 12px;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
   }
   .nav-pill a {
-    padding: 8px 14px;
-    font-size: 13px;
+    padding-inline: 8px;
+    font-size: 14px;
   }
-}
-
-/* dark theme (home/about toggle) */
-:root[data-theme="dark"] .nav-pill {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(52, 54, 58, 0.85);
-}
-
-:root[data-theme="dark"] .nav-pill a {
-  color: #bbb;
-}
-
-:root[data-theme="dark"] .nav-pill a:hover {
-  background: #4a4d52;
-  color: #f2f2f2;
-}
-
-:root[data-theme="dark"] .nav-pill a[aria-current="page"] {
-  background: #f2f2f2;
-  color: #0d0d0d;
 }

@@ -1,8 +1,11 @@
+import "./contact.js";
+import { fanIn } from "./fan.js";
+
 // Builds the "Selected work" list from src/home/projects/. One folder per
 // card, and the folder needs nothing but:
-//   card.json   role, title, problem, stats, finding, outcome, tags, link (see README.md)
-//   images      any png/jpg/jpeg/webp; up to 3, in filename order, shown
-//               flat side by side (the 2nd one is the big "key" screen)
+//   card.json   role, title, problem, stats, outcome, tags, link (see README.md)
+//   images      any png/jpg/jpeg/webp; up to 3, in filename order (the 2nd one
+//               is the big "key" screen in the middle)
 // Drop in a new folder and it's appended below the others on the next
 // refresh. Folders are ordered by name, numbers counted as numbers
 // ("2 Foo" before "10 Bar"). "hidden": true keeps a card off the page.
@@ -39,7 +42,7 @@ let protoDialog;
 function openPrototype(protoUrl, title) {
   if (!protoDialog) {
     protoDialog = el("dialog", "proto-dialog");
-    const close = el("button", "icon-btn proto-close");
+    const close = el("button", "proto-close");
     close.type = "button";
     close.setAttribute("aria-label", "Close prototype");
     close.innerHTML =
@@ -88,52 +91,59 @@ function buildCard(folder, data) {
     });
     body.append(stats);
   }
-  if (data.finding) body.append(el("p", "project-finding", data.finding));
   if (data.outcome) body.append(el("p", "project-outcome", data.outcome));
-  if (data.tags?.length) body.append(el("p", "project-tags", data.tags.slice(0, 3).join(" • ")));
-
-  // no process book yet = plain label, never a button that leads nowhere
+  if (data.tags?.length) {
+    const tags = el("ul", "project-tags");
+    data.tags.slice(0, 3).forEach((tag) => tags.append(el("li", "", tag)));
+    body.append(tags);
+  }
   // a project still being worked on says so, right above its buttons
   if (data.status) body.append(el("p", "project-status", data.status));
 
+  // no case study yet = plain label, never a button that leads nowhere
   const actions = el("div", "project-actions");
   if (data.link) {
-    const b = link("project-button", data.link);
-    b.textContent = "View process book";
-    actions.append(b);
+    const read = link("button", data.link);
+    read.textContent = "Read the case study";
+    read.append(el("span", "sr-only", `: ${title}`));
+    actions.append(read);
   } else {
-    actions.append(el("span", "project-soon", "Process book in progress"));
+    actions.append(el("span", "project-soon", "Case study in progress"));
   }
   if (data.prototype) {
-    const p = el("button", "project-button secondary", "Try prototype");
+    const p = el("button", "button quiet", "Try the prototype");
     p.type = "button";
+    p.append(el("span", "sr-only", `: ${title}`));
     p.addEventListener("click", () => openPrototype(data.prototype, title));
     actions.append(p);
   }
   body.append(actions);
 
-  // the screens open the prototype when there is one, else the process book
+  // the screens open the prototype when there is one, else the case study. The
+  // buttons above already do both for keyboards and screen readers, so this
+  // bigger copy stays out of their way.
   let stage;
   if (data.prototype) {
     stage = el("button", "project-stage");
     stage.type = "button";
-    stage.setAttribute("aria-label", `Try the ${title} prototype`);
     stage.addEventListener("click", () => openPrototype(data.prototype, title));
-  } else if (data.link) {
-    stage = link("project-stage", data.link);
-    stage.setAttribute("aria-label", `${title} process book`);
   } else {
-    stage = el("div", "project-stage");
+    stage = data.link ? link("project-stage", data.link) : el("div", "project-stage");
+  }
+  if (data.prototype || data.link) {
+    stage.tabIndex = -1;
+    stage.setAttribute("aria-hidden", "true");
   }
   screens.forEach((src, i) => {
     const img = el("img");
     img.src = src;
     img.alt = `${title} screen ${i + 1}`;
     img.loading = "lazy";
+    img.decoding = "async";
     stage.append(img);
   });
 
-  // the screens and a one-line hint below them that they open the prototype
+  // the screens, and a one-line hint below them that they open the prototype
   const media = el("figure", "project-media");
   media.append(stage);
   if (data.prototype) {
@@ -150,3 +160,5 @@ Object.keys(cardFiles)
   .sort(byName)
   .filter((path) => !cardFiles[path].hidden)
   .forEach((path) => projects.append(buildCard(path.slice(0, path.lastIndexOf("/")), cardFiles[path])));
+
+document.querySelectorAll(".project-stage").forEach(fanIn);

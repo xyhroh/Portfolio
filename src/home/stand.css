@@ -1,0 +1,143 @@
+/* "More case studies": each book floats over a small stand, and the stand
+   lights up when you point at the book. The book is a box made of its own jacket;
+   stand.js draws the stand, drops the book in, and turns it to face you.
+   --lit runs 0 to 1; everything that glows is tied to it. */
+
+@property --lit {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.book-card {
+  --lit: 0;
+  transition: --lit 0.55s cubic-bezier(0.3, 0, 0.3, 1);
+}
+.book-card:hover,
+.book-card:focus-visible,
+.book-card.is-lit,
+.book-card.caught {
+  --lit: 1;
+  transition-duration: 0.18s; /* on like a switch, off like an ember */
+}
+
+.stand .glow { fill: var(--glow); stop-color: var(--glow); }
+.stand .ground { fill: #000; opacity: 0.34; }
+.stand .spill { opacity: calc(var(--lit) * 0.6); }
+.stand .bevel { fill: none; stroke: #fff; stroke-opacity: 0.2; }
+.stand .cast { fill: #000; opacity: calc((0.6 - var(--lit) * 0.42) * var(--seen, 1)); }
+.stand .pool { opacity: var(--lit); }
+.stand .groove { fill: none; stroke: #101114; stroke-width: 2.6; stroke-linejoin: round; }
+.stand .ring { fill: none; stroke: var(--glow); stroke-linejoin: round; opacity: var(--lit); }
+.stand .halo { stroke-width: 8; }
+.stand .hot { stroke: color-mix(in srgb, var(--glow), #fff 65%); stroke-width: 2; }
+.stand .edge { stroke-width: 1.2; opacity: calc(var(--lit) * 0.6); }
+:root[data-theme="light"] .stand .ground { opacity: 0.2; }
+
+.stand {
+  --h: 212px; /* the book: 1467 tall, 1033 wide, 283 thick on the jacket */
+  --w: calc(var(--h) * 0.704);
+  --d: calc(var(--h) * 0.175);
+  position: relative;
+  display: block;
+  height: 364px;
+  perspective: 1000px;
+  perspective-origin: 50% 20%;
+}
+.stand-base {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* light thrown up from the ring, narrow at the stand and gone by the top */
+.stand-beam {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 76px;
+  height: 240px;
+  background: linear-gradient(0deg, transparent, color-mix(in srgb, var(--glow), transparent 50%) 14%, transparent 84%);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 32%, #000 68%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 32%, #000 68%, transparent);
+  clip-path: polygon(17% 100%, 83% 100%, 100% 0, 0 0);
+  opacity: calc(var(--lit) * 0.5);
+}
+
+.stand-float {
+  position: absolute;
+  left: 50%;
+  bottom: 128px;
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
+  transform-style: preserve-3d;
+  translate: 0 calc(var(--lit) * -8px);
+}
+.tome {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateY(var(--fall, 0px)) rotateZ(var(--tilt, 0deg)) rotateX(-7deg) rotateY(var(--turn, 28deg));
+}
+.tome > * {
+  position: absolute;
+  backface-visibility: hidden;
+  opacity: var(--seen, 1); /* on the faces: fading the whole box would flatten it */
+}
+.tome-front {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  transform: translateZ(calc(var(--d) / 2));
+  /* lit from below by the stand */
+  filter: brightness(calc(1 + var(--lit) * 0.28));
+}
+.tome-back {
+  inset: 0;
+  background-size: 127.4% 100%;
+  transform: rotateY(180deg) translateZ(calc(var(--d) / 2));
+}
+.tome-spine {
+  top: 0;
+  bottom: 0;
+  left: calc((var(--w) - var(--d)) / 2);
+  width: var(--d);
+  background-size: 465% 100%;
+  background-position: 100% 0;
+  transform: rotateY(-90deg) translateZ(calc(var(--w) / 2));
+  filter: brightness(calc(0.82 + var(--lit) * 0.4));
+}
+/* the pages, set in a little from the boards */
+.tome-edge {
+  top: 3px;
+  bottom: 3px;
+  left: calc((var(--w) - var(--d)) / 2 + 2px);
+  width: calc(var(--d) - 4px);
+  background: repeating-linear-gradient(90deg, #e9e4d9 0 1px, #cfc8ba 1px 2px);
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - 3px));
+}
+.tome-top {
+  left: 0;
+  right: 3px;
+  top: calc((var(--h) - var(--d)) / 2 + 2px);
+  height: calc(var(--d) - 4px);
+  background: repeating-linear-gradient(0deg, #e9e4d9 0 1px, #cfc8ba 1px 2px);
+  transform: rotateX(90deg) translateZ(calc(var(--h) / 2 - 3px));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stand-float {
+    animation: stand-hover 5.2s ease-in-out infinite alternate;
+  }
+  .book-card:nth-child(2) .stand-float {
+    animation-delay: -2.6s; /* never in step with its neighbour */
+  }
+}
+@keyframes stand-hover {
+  from { transform: translateY(5px); }
+  to { transform: translateY(-5px); }
+}

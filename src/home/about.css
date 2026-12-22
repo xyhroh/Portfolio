@@ -1,0 +1,319 @@
+/* About page: the same panels as the home page (glass.css), one per idea.
+   Cards, icons and .section-title are shared with "How I work" (home.css). */
+
+.about {
+  padding-block: 88px 0; /* the intro panel starts where the home page's does */
+}
+
+/* what sits on a panel stays above the light that follows the mouse */
+.about .glass {
+  position: relative;
+}
+.about .glass > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- intro: one panel, words and face together ---------- */
+
+.about-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 64px;
+  align-items: center;
+  padding: 56px 48px 56px 40px;
+  border-radius: 32px;
+}
+.about h1 {
+  margin: 0;
+  max-width: 17ch;
+  font-size: clamp(34px, 4.2vw, 56px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.about-intro p {
+  margin: 14px 0 0;
+  max-width: 58ch;
+  color: var(--muted);
+}
+.about-intro .lede {
+  margin-top: 26px;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.portrait {
+  width: 100%;
+  height: auto;
+  border-radius: 24px;
+  box-shadow: 0 28px 50px -28px rgba(12, 18, 34, 0.7);
+}
+
+.about-row {
+  margin-top: 104px;
+}
+
+/* ---------- the road: every job and course, oldest first ---------- */
+
+.road {
+  --channel: 260px; /* the gap down the middle that the line winds through */
+  --sway: 46px;
+  position: relative;
+  margin: 8px 0 0;
+  padding: 24px 0 150px; /* room for the badge to hang from the last stop */
+  list-style: none;
+}
+.stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--channel) minmax(0, 1fr);
+  align-items: center;
+}
+.stop + .stop {
+  margin-top: -28px; /* left and right cards interlock */
+}
+.stop-card {
+  grid-row: 1;
+  grid-column: 1;
+  padding: 26px 30px 28px;
+  border-radius: 24px;
+}
+.stop:nth-child(even) .stop-card {
+  grid-column: 3;
+}
+.stop-node {
+  z-index: 2;
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: center;
+  margin: 0;
+  translate: calc(var(--sway) * -1) 0;
+  transition: scale 0.5s cubic-bezier(0.3, 1.9, 0.5, 1), filter 0.4s;
+}
+.stop:nth-child(even) .stop-node {
+  translate: var(--sway) 0;
+}
+/* with the badge on its way, stops wait dimmed and pop as it arrives; the
+   cards themselves never hide, so nobody waits to read */
+.road.is-live .stop:not(.reached) .stop-node {
+  scale: 0.72;
+  filter: saturate(0.2) opacity(0.6);
+}
+.stop-card .when {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.stop-card h3 {
+  margin: 8px 0 0;
+  font-size: 22px;
+  line-height: 1.3;
+}
+.stop-card .org {
+  margin: 2px 0 0;
+}
+.stop-text {
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: baseline;
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.fact strong {
+  color: var(--ink);
+  font: 600 26px/1.15 var(--heading);
+  letter-spacing: -0.02em;
+}
+
+.road-line {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+}
+.road-line .ahead {
+  stroke: color-mix(in srgb, var(--accent), transparent 70%);
+  stroke-width: 3;
+  stroke-dasharray: 1 11;
+}
+.road-line .done {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+.road-line .haze {
+  stroke: var(--accent);
+  stroke-width: 11;
+  opacity: 0.16;
+}
+
+/* the badge from the home page, small, on a pulley */
+.rider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.rider-wheel {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border: 4px solid #17181b;
+  border-radius: 50%;
+  background: #c9d3e6;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.28);
+}
+.rider-strap {
+  position: absolute;
+  left: -6px;
+  top: 7px;
+  width: 12px;
+  height: 36px;
+  background: linear-gradient(90deg, #0d0e10, #2b2d31 50%, #0d0e10);
+}
+.rider-card {
+  position: absolute;
+  left: -52px;
+  top: 40px;
+  width: 104px;
+  height: 142px;
+  padding: 44px 10px 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #232426, #3b3d42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 16px 26px -12px rgba(0, 0, 0, 0.65);
+  color: #f1f2f5;
+  text-align: left;
+}
+.rider-card::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 24px;
+  height: 6px;
+  margin-left: -12px;
+  border-radius: 3px;
+  background: #101114;
+}
+.rider-card b {
+  display: block;
+  font: 700 13px/1.2 var(--heading);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.rider-card span {
+  position: relative;
+  z-index: 1;
+  display: block;
+  margin-top: 3px;
+  color: #d5d8de;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+.rider-card svg {
+  position: absolute;
+  right: -5px;
+  bottom: -7px;
+  width: 62px;
+  fill: #6d7076;
+}
+
+/* ---------- what I bring ---------- */
+
+.skills {
+  margin-bottom: 0;
+}
+.skills ul {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 960px) {
+  .about-intro {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 40px;
+  }
+  /* one column: the line down the left, the badge riding it at pocket size */
+  .road {
+    --channel: 84px;
+    --sway: 9px;
+    padding-bottom: 90px;
+  }
+  .stop {
+    grid-template-columns: var(--channel) minmax(0, 1fr);
+  }
+  .stop + .stop {
+    margin-top: 20px;
+  }
+  .stop-card,
+  .stop:nth-child(even) .stop-card {
+    grid-column: 2;
+  }
+  .stop-node {
+    grid-column: 1;
+    align-self: start;
+    margin-top: 22px;
+  }
+  .rider-scale {
+    scale: 0.56;
+    transform-origin: 0 0;
+  }
+}
+@media (max-width: 720px) {
+  .about {
+    padding-top: 84px;
+  }
+  .about-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    margin-inline: -8px;
+    padding: 28px 20px 32px;
+    border-radius: 28px;
+  }
+  .portrait {
+    order: -1;
+    width: 132px;
+    border-radius: 20px;
+  }
+  .about-row {
+    margin-top: 72px;
+  }
+  .road {
+    --channel: 66px;
+    --sway: 5px;
+    margin-inline: -8px;
+  }
+  .stop-node {
+    width: 44px;
+    height: 44px;
+  }
+  .stop-card {
+    padding: 22px 20px 24px;
+  }
+}

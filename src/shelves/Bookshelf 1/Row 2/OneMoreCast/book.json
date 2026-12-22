@@ -1,0 +1,18 @@
+{
+  "row": 2,
+  "order": 3,
+  "title": "One More Cast",
+  "blurb": "Co-op fishing game for mobile",
+  "role": "High-fidelity prototype, team of six",
+  "color": "#331a06",
+  "contents": [
+    "The problem",
+    "Research",
+    "The prototype",
+    "Testing",
+    "What testing changed: play",
+    "What testing changed: shop",
+    "Outcome"
+  ],
+  "accent": "#b0713a"
+}

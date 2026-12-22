@@ -1,22 +1,32 @@
 # Portfolio Bookshelf — Starter
 
-**Two pages:** `index.html` is the home page (headline, draggable lanyard
-badge, featured project cards) and `library.html` is the bookshelf, reached
-by "View my library of works ->". Everything below about shelves, books and
-`src/main.js` is the library page.
+**Three pages:** `index.html` (home: headline, draggable badge, selected
+work), `library.html` (the bookshelf of case studies) and `about.html`.
+Everything below about shelves, books and `src/main.js` is the library page.
 
+- **Shared look:** fonts, colours, buttons and the theme toggle are in
+  `src/base.css`; the floating nav is `src/nav.css`. Change a colour there and
+  all three pages follow.
 - **Lanyard images:** replace `card-front`, `card-back`, `strap` in
-  `src/home/lanyard/` (see the README there; `card-template.png` is the blank).
-- **Featured cards:** one folder per card in `src/home/projects/` — a
-  `card.json` plus an optional `image.png`. See the README there.
+  `src/home/lanyard/` (see the README there).
+- **Glass look:** panels, the nav and every button take their material from
+  `src/home/glass.css` (`--clear` and `--tint` are the two button glasses).
+- **Project screens:** `src/home/fan.js` raises and fans them on scroll. `FAN` is the
+  spring (lower `c` = more bounce), `OPEN_AT` is how far in view before they open.
+- **About page road:** the stops are the list in `about.html`, oldest first; `data-badge`
+  is the title the badge shows from that stop. `src/home/roadmap.js` draws the rest.
+- **Floating books:** `src/home/stand.css` and `stand.js`. Each card's light colour is
+  its `--glow` in `index.html`; the turning cover uses `covers/<name>-back.webp`.
+- **Nav:** `src/nav.css`; the pill that slides on a click is `src/nav.js`.
+- **Selected work:** one folder per card in `src/home/projects/`. See the
+  README there.
+- **Books:** one folder per book in `src/shelves/Bookshelf 1/`. See the README
+  in `Row 1` for folder layout, `book.json` and the cover size.
 
-A working prototype: a carousel of wooden shelves, each always at
-least 2 rows tall, that fills each row from the left before wrapping
-to the next. Click a book to pull it forward, click it again to open
-it — pages are real hinged 3D pages that flip open, and you add them
-by dropping image files into a folder, not by editing code. Click the
-rounded arrows on the floor to rotate the carousel and bring another
-bookshelf to the front.
+A shelf with two rows and an index beside it. Point at a book to see its cover,
+click it (on the shelf or in the index) to open it. Pages are real hinged 3D
+pages, and you add them by dropping image files into a folder, not by editing
+code.
 
 ## Running it
 
@@ -27,12 +37,9 @@ npm run dev
 
 Open the local URL it prints (usually http://localhost:5173).
 
-- Click a book to pull it forward, click it again to open it
-- While a book is open: click the right-hand stack to flip forward,
-  the left-hand stack to flip back — or use the Prev/Next buttons
-- Click the ‹ / › arrows on the floor to rotate to the previous/next
-  bookshelf
-- Drag to orbit, scroll to zoom
+- Click a book, or its name in the index, to open it
+- While a book is open: click or drag a page to turn it, or use the arrow
+  buttons and arrow keys; scroll to zoom
 
 ## Adding real pages (no code editing required)
 
@@ -84,21 +91,10 @@ once rather than leafing through them one at a time. Loose images
 left directly in `pages/` (not inside a numbered subfolder) are
 treated as untabbed front matter and come before the first tab.
 
-## Editing the intro line
+## Editing the row headings
 
-The top-left greeting reads "Hi there! I'm Javier a \_\_\_", cycling
-through the roles listed in `public/roles.txt` — one per line. Add,
-remove, or reword them in that plain text file and refresh the page;
-no code changes needed.
-
-## Editing the per-shelf blurb
-
-The header + body text on the right of the screen comes from
-`src/shelves/<Shelf Name>/info.txt` — the first line is the header,
-everything after that is the body. It swaps automatically whenever
-the carousel brings a different shelf to the front. No file yet? The
-panel falls back to the shelf's own folder name as the header and a
-reminder of where to add the file as the body.
+The headings in the index come from `Row 1/info.txt` and `Row 2/info.txt`
+(first line).
 
 ## How the project is organized
 
@@ -127,8 +123,8 @@ reminder of where to add the file as the body.
   projects — so they all read as identical furniture. Books fill each
   row starting from the left edge (`leftEdgeX`), not centered.
 - **Taller books**: `bookHeight` in the same section.
-- **Spine text**: `createSpineTexture()` draws each title onto a
-  canvas.
+- **Books without a cover file**: `drawCoverWrap()` draws one from the
+  title, blurb and colour.
 - **Page auto-loading**: `import.meta.glob(...)` in section 2b scans
   `src/shelves/*/pages/*/pages/**/*.{png,jpg,jpeg,webp}` (and the
   equivalent `cover/` and `papers/` patterns) at build/dev time and

@@ -1,16 +1,15 @@
 {
-  "role": "Product Manager & UX Researcher · 2026",
-  "title": "Pinpoint — bowling coach app",
-  "problem": "Casual bowlers without a coach can't see what's going wrong in their throw, or where to start fixing it. Phone cameras in a working alley ruled out precise motion capture, so the comparison had to run off one fixed side-on angle.",
+  "role": "Product manager and UX/UI designer, team project, 2026",
+  "title": "Pinpoint: bowling coach app",
+  "problem": "Bowlers practising alone can feel a throw go wrong, but can't tell which part of their delivery caused it.",
   "stats": [
-    ["5/5", "bowlers chose the new build"],
-    ["2.4s", "from menu to recording"],
-    ["6", "competitors analysed"]
+    ["21", "bowlers surveyed"],
+    ["5 of 5", "chose the new build"],
+    ["2.4s", "from menu to recording"]
   ],
-  "finding": "71% of surveyed bowlers worried about camera setup, so the app opens with a guided tripod setup and a frame check.",
-  "outcome": "The first prototype tested as too clean and too game-like for a utility app, so I rebuilt it around a bowling-alley theme with scoresheet frames for error tracking. All 5 bowlers then chose the new build, at 2.4 seconds from menu to recording.",
+  "outcome": "71% worried about camera setup, so recording opens with a guided tripod walkthrough and a live framing check. Feedback ruled out four visual directions before this one.",
   "tags": ["Product Management", "UX Research", "Android"],
-  "status": "In progress: the process book covers the early stages so far, more to come.",
+  "status": "In progress. Next round: 12 to 15 bowlers, with the test order counterbalanced.",
   "link": "library.html?book=GAM",
   "prototype": "https://www.figma.com/proto/PwczoqT0OiW7FZuavtLUh6/Pinpoint?node-id=330-54"
 }

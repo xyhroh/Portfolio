@@ -1,0 +1,411 @@
+/* The site's glass: panels, nav and every button. Loaded by all three pages. It changes materials, not wording or behaviour.
+
+   How it reads as glass rather than as a pale box or a bubble:
+   - soft light behind it to pick up (.backdrop), and whatever scrolls under it
+   - a crisp 1px rim, brighter where the light comes from
+   - even fill and one diagonal reflection, as on a flat pane; no glow inside
+   - in Chromium the nav's edge also bends what is behind it (glass.js) */
+
+:root {
+  --glass: rgba(255, 255, 255, 0.46);
+  --glass-strong: rgba(255, 255, 255, 0.62);
+  --glass-blur: blur(20px) saturate(130%);
+  --rim: linear-gradient(140deg, #fff 0%, rgba(255, 255, 255, 0.35) 30%, rgba(255, 255, 255, 0.1) 60%, rgba(255, 255, 255, 0.85) 100%);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(40, 56, 92, 0.05), 0 28px 56px -28px rgba(40, 56, 92, 0.3);
+  --sheen: rgba(255, 255, 255, 0.55);
+  --field-cool: rgba(150, 175, 222, 0.42);
+  --field-mid: rgba(196, 208, 234, 0.5);
+  --field-warm: rgba(238, 208, 180, 0.3);
+
+  /* Buttons: a second sheet of glass, clear or tinted, lying on the panel.
+     Hardly any fill. What says "glass on glass" is --under, the coloured
+     shadow the sheet throws on the pane below, seen through the sheet itself;
+     and --cut, its thickness: the polished edge, where the colour is deepest. */
+  --pane: linear-gradient(112deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 46%);
+  --clear: var(--pane);
+  --clear-over: var(--pane), rgba(255, 255, 255, 0.4);
+  --clear-rim: linear-gradient(135deg, #fff, rgba(104, 126, 172, 0.34) 45%, rgba(104, 126, 172, 0.5));
+  --clear-edge: inset 0 -2px 0 -0.5px rgba(104, 126, 172, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --clear-under: rgba(66, 86, 132, 0.075);
+  --tint: linear-gradient(112deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 46%), rgba(58, 108, 232, 0.11);
+  --tint-over: linear-gradient(112deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 46%), rgba(58, 108, 232, 0.2);
+  --tint-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(52, 96, 214, 0.42) 45%, rgba(52, 96, 214, 0.62));
+  --tint-edge: inset 0 -2px 0 -0.5px rgba(48, 94, 220, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --tint-under: rgba(52, 100, 226, 0.13);
+  --tint-ink: #1b3370;
+
+  --slime-fill-0: rgba(120, 144, 196, 0.12);
+  --slime-fill-1: rgba(120, 144, 196, 0.17);
+  --slime-fill-2: rgba(120, 144, 196, 0.2);
+  --slime-rim-0: #fff;
+  --slime-rim-1: rgba(84, 108, 160, 0.45);
+  --slime-depth: rgba(84, 112, 176, 0.07);
+  --slime-shade: rgba(40, 56, 92, 0.3);
+}
+:root[data-theme="dark"] {
+  --glass: rgba(44, 53, 70, 0.42);
+  --glass-strong: rgba(40, 48, 63, 0.8);
+  --rim: linear-gradient(140deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0.03) 62%, rgba(255, 255, 255, 0.22) 100%);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 28px 56px -28px rgba(0, 0, 0, 0.7);
+  --sheen: rgba(190, 210, 250, 0.1);
+  --field-cool: rgba(78, 106, 168, 0.34);
+  --field-mid: rgba(58, 74, 118, 0.3);
+  --field-warm: rgba(150, 104, 72, 0.16);
+
+  --pane: linear-gradient(112deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0) 46%);
+  --clear: var(--pane);
+  --clear-over: var(--pane), rgba(200, 216, 255, 0.08);
+  --clear-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.13) 45%, rgba(255, 255, 255, 0.24));
+  --clear-edge: inset 0 -2px 0 -0.5px rgba(214, 226, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --clear-under: rgba(0, 0, 0, 0.17);
+  --tint: linear-gradient(112deg, rgba(200, 218, 255, 0.1) 0%, rgba(200, 218, 255, 0) 46%), rgba(84, 136, 255, 0.1);
+  --tint-over: linear-gradient(112deg, rgba(200, 218, 255, 0.12) 0%, rgba(200, 218, 255, 0) 46%), rgba(84, 136, 255, 0.2);
+  --tint-rim: linear-gradient(135deg, rgba(222, 233, 255, 0.8), rgba(116, 160, 255, 0.34) 45%, rgba(116, 160, 255, 0.62));
+  --tint-edge: inset 0 -2px 0 -0.5px rgba(112, 158, 255, 0.45), inset 0 1px 0 rgba(222, 233, 255, 0.16);
+  --tint-under: rgba(70, 124, 255, 0.15);
+  --tint-ink: #e6eeff;
+
+  --slime-fill-0: rgba(200, 218, 255, 0.17);
+  --slime-fill-1: rgba(200, 218, 255, 0.12);
+  --slime-fill-2: rgba(200, 218, 255, 0.1);
+  --slime-rim-0: rgba(255, 255, 255, 0.6);
+  --slime-rim-1: rgba(255, 255, 255, 0.14);
+  --slime-depth: rgba(190, 212, 255, 0.05);
+  --slime-shade: rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- what sits behind the glass ---------- */
+
+.backdrop {
+  display: block; /* it is "hidden" in the HTML, so without this file it never shows */
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(62vw 58vw at 86% 0%, var(--field-cool), transparent 72%),
+    radial-gradient(54vw 46vw at 34% 46%, var(--field-mid), transparent 72%),
+    radial-gradient(52vw 48vw at 2% 100%, var(--field-warm), transparent 72%);
+}
+/* fine grain, so the wide gradients never show as bands */
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- the material ---------- */
+
+.glass,
+.project,
+.nav-pill,
+.theme-toggle {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+/* the lit rim: a gradient that only shows in the 1px border area */
+.glass::before,
+.project::before,
+.nav-pill::before,
+.theme-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+/* a soft light that follows the mouse (glass.js sets --x and --y) */
+.glass::after,
+.project::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--x, 50%) var(--y, 0%), var(--sheen), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.glass.lit::after,
+.project.lit::after {
+  opacity: 1;
+}
+
+/* ---------- hero ---------- */
+
+.hero-wrap {
+  position: relative;
+  padding-top: 52px;
+}
+.hero-glass {
+  position: absolute;
+  top: 88px;
+  bottom: 28px;
+  left: max(var(--gutter), calc((100% - var(--column)) / 2));
+  right: max(var(--gutter), calc((100% - var(--column)) / 2));
+  border-radius: 32px;
+}
+.hero {
+  padding-block: 72px 64px; /* centres the copy in the panel */
+}
+/* the copy takes the same inset as the text inside the project cards */
+.hero > :not(#lanyard) {
+  margin-left: 40px;
+  max-width: min(680px, calc(100% - var(--badge-w) - 64px));
+}
+
+/* ---------- project cards ---------- */
+
+.project {
+  position: relative;
+}
+.project-body,
+.project-media {
+  position: relative;
+  z-index: 1;
+}
+/* the stage is a pane set into the card, so it is clearer than the card */
+.project-stage {
+  background: color-mix(in srgb, var(--stage), transparent 45%);
+  box-shadow: inset 0 1px 6px rgba(22, 28, 40, 0.08);
+}
+
+/* ---------- controls ---------- */
+
+.nav-pill {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+}
+
+/* ---------- the nav's slime (shape and movement: src/nav.js) ---------- */
+
+.nav-slime {
+  -webkit-backdrop-filter: saturate(150%) brightness(1.04);
+  backdrop-filter: saturate(150%) brightness(1.04);
+}
+.nav-light .f0 { stop-color: var(--slime-fill-0); }
+.nav-light .f1 { stop-color: var(--slime-fill-1); }
+.nav-light .f2 { stop-color: var(--slime-fill-2); }
+.nav-light .r0, .nav-light .r2 { stop-color: var(--slime-rim-0); }
+.nav-light .r1 { stop-color: var(--slime-rim-1); }
+.nav-light .shade { flood-color: var(--slime-shade); }
+.nav-light .depth { fill: none; stroke: var(--slime-depth); stroke-width: 5; }
+.nav-light .rim { fill: none; stroke-width: 1.2; }
+
+/* ---------- buttons ---------- */
+
+/* The badge is dark in both themes, and so are the contact card and an open
+   book's dimmed room: buttons on those always use the dark theme's glass. */
+.contact-card,
+.reading-ui {
+  --pane: linear-gradient(112deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0) 46%);
+  --clear: var(--pane);
+  --clear-over: var(--pane), rgba(200, 216, 255, 0.08);
+  --clear-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.13) 45%, rgba(255, 255, 255, 0.24));
+  --clear-edge: inset 0 -2px 0 -0.5px rgba(214, 226, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --clear-under: rgba(0, 0, 0, 0.17);
+  --tint: linear-gradient(112deg, rgba(200, 218, 255, 0.1) 0%, rgba(200, 218, 255, 0) 46%), rgba(84, 136, 255, 0.1);
+  --tint-over: linear-gradient(112deg, rgba(200, 218, 255, 0.12) 0%, rgba(200, 218, 255, 0) 46%), rgba(84, 136, 255, 0.2);
+  --tint-rim: linear-gradient(135deg, rgba(222, 233, 255, 0.8), rgba(116, 160, 255, 0.34) 45%, rgba(116, 160, 255, 0.62));
+  --tint-edge: inset 0 -2px 0 -0.5px rgba(112, 158, 255, 0.45), inset 0 1px 0 rgba(222, 233, 255, 0.16);
+  --tint-under: rgba(70, 124, 255, 0.15);
+  --tint-ink: #e6eeff;
+}
+
+.button,
+.how-icon,
+.proto-close,
+#paper-controls button {
+  background: var(--tint);
+  color: var(--tint-ink);
+  box-shadow: var(--tint-edge);
+}
+.button.quiet,
+.project .button.quiet,
+.contact .contact-actions .button,
+.theme-toggle,
+.reading-edge,
+.tool-btn {
+  background: var(--clear);
+  box-shadow: var(--clear-edge);
+}
+.button.quiet {
+  color: var(--ink);
+}
+.button,
+.proto-close,
+.theme-toggle,
+.reading-edge,
+.tool-btn {
+  -webkit-backdrop-filter: blur(1.5px) saturate(150%);
+  backdrop-filter: blur(1.5px) saturate(150%);
+}
+.contact .contact-actions .button:first-child {
+  background: var(--tint);
+  box-shadow: var(--tint-edge);
+}
+
+.button {
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
+}
+/* --under: offset down and to the right, away from the light, and left inside
+   the button's outline on purpose, because glass doesn't hide its own shadow */
+.button::after,
+.how-icon::after {
+  content: "";
+  position: absolute;
+  inset: 7px -5px -7px 6px;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--tint-under);
+  filter: blur(2.5px);
+  transition: inset 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.button.quiet::after,
+.contact .contact-actions .button:not(:first-child)::after {
+  background: var(--clear-under);
+}
+.contact .contact-actions .button:first-child::after {
+  background: var(--tint-under);
+}
+.contact .contact-actions .button:first-child::before {
+  background: var(--tint-rim);
+}
+.how-icon {
+  position: relative;
+  isolation: isolate;
+}
+/* pointed at, the sheet lifts: its shadow slides further out */
+.button:hover::after,
+.book-card:hover .button::after {
+  inset: 11px -8px -11px 10px;
+}
+.button:active::after {
+  inset: 3px -2px -3px 3px;
+}
+.reading-edge,
+.tool-btn {
+  border: 0;
+}
+.tool-btn,
+#paper-controls button {
+  position: relative;
+}
+.button::before,
+.how-icon::before,
+.proto-close::before,
+.reading-edge::before,
+.tool-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--tint-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.button.quiet::before,
+.contact .contact-actions .button:not(:first-child)::before,
+.theme-toggle::before,
+.reading-edge::before,
+.tool-btn::before {
+  background: var(--clear-rim);
+}
+
+.button:hover,
+.proto-close:hover,
+#paper-controls button:hover,
+.contact .contact-actions .button:first-child:hover {
+  background: var(--tint-over);
+}
+.button.quiet:hover,
+.book-card:hover .button.quiet,
+.project .button.quiet:hover,
+.contact .contact-actions .button:hover,
+.theme-toggle:hover,
+.reading-edge:hover:not(:disabled),
+.tool-btn:hover {
+  background: var(--clear-over);
+}
+/* pressed in, like the nav pill settling */
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  .theme-toggle,
+  .tool-btn,
+  .reading-edge {
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s ease;
+  }
+  .button:active,
+  .theme-toggle:active,
+  .tool-btn:active,
+  .reading-edge:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+
+@media (max-width: 860px) {
+  .hero-wrap {
+    padding-top: 40px;
+  }
+  .hero-glass {
+    top: 84px;
+    left: 16px;
+    right: 16px;
+    border-radius: 28px;
+  }
+  .hero {
+    padding-block: 104px 72px;
+  }
+  .hero > :not(#lanyard) {
+    margin-left: 12px;
+    max-width: 640px;
+  }
+}
+
+/* glass.js adds this when the computer can't keep up: same look, no blurring */
+.lite-glass {
+  --glass: color-mix(in srgb, var(--surface), transparent 14%);
+  --glass-strong: color-mix(in srgb, var(--surface), transparent 6%);
+}
+.lite-glass :is(.glass, .project, .nav-pill, .theme-toggle, .button) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none !important;
+}
+
+/* ---------- when glass is unwanted or unsupported: plain surfaces ---------- */
+
+@media (prefers-reduced-transparency: reduce) {
+  .backdrop { display: none; }
+  .glass, .project, .nav-pill, .theme-toggle, .button, .button.quiet {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none !important;
+  }
+  .glass, .project, .nav-pill, .theme-toggle {
+    background: var(--surface);
+  }
+  .button::after, .how-icon::after { display: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .project, .nav-pill, .theme-toggle { background: var(--surface); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass::after, .project::after { display: none; }
+}

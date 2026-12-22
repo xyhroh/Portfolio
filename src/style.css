@@ -1,784 +1,394 @@
-/* Same tokens, background and type as the home page (src/home/home.css).
-   Keep the two in step. The 3D fog reads --bg (applyTheme() in main.js). */
-:root {
-  --ink: #0d0d0d;
-  --muted: #5c5c5c;
-  --bg: #f5f6f8;
-  --on-ink: #fff;
-  --glass: rgba(255, 255, 255, 0.72);
-  --glass-edge: rgba(13, 13, 13, 0.08);
-  --glass-hi: rgba(255, 255, 255, 0.9);
-  --glass-shadow: 0 24px 48px -28px rgba(40, 55, 80, 0.26);
-  --mesh-1: rgba(110, 130, 160, 0.2);
-  --mesh-2: rgba(140, 150, 165, 0.14);
-  --mesh-3: rgba(110, 130, 160, 0.12);
-  --grain: 0.035;
-}
+/* The library page: a 3D shelf on the right, the index of books on the left.
+   Colours, type, nav and the theme toggle come from src/base.css. */
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f2f2f2;
-  --muted: #b4b4b4;
-  --bg: #1c1d21;
-  --on-ink: #0d0d0d;
-  --glass: rgba(44, 47, 54, 0.7);
-  --glass-edge: rgba(255, 255, 255, 0.12);
-  --glass-hi: rgba(255, 255, 255, 0.08);
-  --glass-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.7);
-  --mesh-1: rgba(90, 110, 145, 0.18);
-  --mesh-2: rgba(120, 130, 150, 0.1);
-  --mesh-3: rgba(90, 110, 145, 0.1);
-  --grain: 0.05;
-}
-
-/* same toggle as the home page, bottom right */
-.theme-toggle {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 25; /* above the canvas (10), under the reading controls (30) */
-  width: 46px;
-  height: 46px;
-  border: 1px solid var(--glass-edge);
-  border-radius: 50%;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-  color: var(--ink);
-  font-size: 20px;
-  cursor: pointer;
-  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.3);
-  transition: opacity 0.4s ease;
-}
-.theme-toggle::before {
-  content: "☾";
-}
-:root[data-theme="dark"] .theme-toggle::before {
-  content: "☀";
-}
-body.reading-active .theme-toggle {
-  opacity: 0;
-  pointer-events: none;
-}
-@media (orientation: portrait) {
-  .theme-toggle {
-    top: 12px;
-    right: 12px;
-    bottom: auto;
-    width: 40px;
-    height: 40px;
-    font-size: 17px;
-  }
-}
-
-html, body {
-  margin: 0;
-  padding: 0;
+html,
+body {
+  height: 100%;
   overflow: hidden;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: Geist, Inter, system-ui, sans-serif;
 }
 
-/* the home page's slate mesh + grain, behind the transparent canvas */
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-body::before {
-  background: radial-gradient(40vmax 40vmax at 8% 12%, var(--mesh-1), transparent 70%),
-    radial-gradient(36vmax 36vmax at 92% 38%, var(--mesh-2), transparent 70%),
-    radial-gradient(42vmax 42vmax at 30% 95%, var(--mesh-3), transparent 70%);
-}
-body::after {
-  opacity: var(--grain);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* glass, only behind text */
-#paper-panel,
-#preview-panel,
-.nav-arrow,
-.book-chip {
-  background: var(--glass) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  backdrop-filter: blur(20px) saturate(140%);
-  border: 1px solid var(--glass-edge) !important;
-  box-shadow: inset 0 1px 0 var(--glass-hi), var(--glass-shadow) !important;
-}
-.book-chip.selected {
-  background: var(--ink) !important;
-  color: var(--on-ink) !important;
-}
-
-/* name top-left, like the home page; the pill (src/nav.css) takes the top centre */
-.nav {
-  position: fixed;
-  top: 24px;
-  left: 4vw;
-  z-index: 20;
-}
-.nav-name {
-  display: inline-flex;
-  flex-direction: column;
-  font-family: Montserrat, system-ui, sans-serif;
-  font-weight: 600;
-  font-size: 17px;
-  line-height: 1.2;
-  color: var(--ink);
-  text-decoration: none;
-}
-.nav-name span {
-  font-family: Geist, Inter, system-ui, sans-serif;
-  font-weight: 500;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-body.reading-active .nav,
-body.reading-active .nav-pill {
-  opacity: 0;
-  pointer-events: none;
-}
-.nav,
-.nav-pill {
+/* the nav pill fades out while a book is open */
+.nav-pill,
+.theme-toggle {
   transition: opacity 0.4s ease;
 }
-@media (orientation: portrait) {
-  .nav {
-    display: none; /* the pill alone fits a phone's top edge */
-  }
+body.reading-active .nav-pill,
+body.reading-active .theme-toggle,
+body.reading-active .backdrop {
+  opacity: 0;
+  visibility: hidden;
 }
 
-/* The renderer clears to transparent (see main.js section 1), so the
-   canvas has to sit ABOVE the hero text in stacking order for the shelf
-   to visually overlap/occlude it — otherwise "behind" would just mean
-   invisible. #app is given its own stacking context so a plain z-index
-   on the canvas's parent is enough; no change needed on the canvas itself. */
+/* The canvas always fills the screen; main.js slides the picture sideways so
+   the shelf sits in the space the index leaves free. */
+#main-row {
+  display: contents;
+}
 #app {
   position: fixed;
   inset: 0;
   z-index: 10;
 }
-
-canvas {
+#app canvas {
   display: block;
+  opacity: 0;
+  outline: none;
+  transition: opacity 0.7s ease;
 }
-
-/* ---------------------------------------------------------------
-   The hero text, stacked and left-aligned: a lead-in phrase on top and
-   a rotating role beneath it (pulled from public/roles.txt — see
-   main.js section 1b; edit that text file and refresh to change the
-   words, no code editing required). One flex column (not two
-   independently-positioned divs) so both lines share the same left
-   edge and read as a single sentence broken across two lines — the
-   role is bigger and bolder for emphasis, but close enough in
-   scale/weight/color to still feel like one voice. Both sit BEHIND the
-   3D canvas (z-index below #app), so the shelf overlaps them like a
-   background element.
-   --------------------------------------------------------------- */
-
-#hero {
-  position: fixed;
-  top: 50%;
-  left: 0;
-  right: 0;
-  transform: translateY(-50%);
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 10px;
-  padding: 0 4vw;
-  pointer-events: none;
-}
-
-#intro-left,
-#intro-right {
-  color: var(--ink);
-  font-family: inherit;
-  line-height: 1.2;
-  text-align: left;
-}
-
-#intro-left {
-  flex: none;
-  font-size: clamp(20px, 2.4vw, 32px);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-#intro-right {
-  flex: none;
-  min-width: 0; /* without this, a flex item won't wrap past its own
-                   content width even with max-width set, and a long role
-                   name would overflow off-screen instead of wrapping */
-  max-width: 42vw;
-}
-
-#intro-role {
-  display: inline-block;
-  font-family: Montserrat, system-ui, sans-serif;
-  font-weight: 600;
-  font-size: clamp(32px, 4.4vw, 64px);
-  letter-spacing: -0.02em;
-  /* wide enough for "Design Thinker" on one line, too narrow for "Experience
-     Architect", so the long role breaks onto two lines instead of running
-     under the shelf. Sized in em so it holds at every font size. */
-  max-width: 9.5em;
-  color: var(--ink);
-  opacity: 1;
-  transition: opacity 0.25s ease;
-}
-@media (orientation: portrait) {
-  #intro-role {
-    max-width: none; /* a centred banner there, nothing to run under */
-  }
-}
-
-/* The role types itself in and rubs itself out again (main.js section 1b).
-   This is its cursor: solid while it is typing or deleting, blinking while
-   the finished word sits there. It is only ever added by the typing path, so
-   reduced-motion visitors get a plain word swap and no cursor at all. */
-#intro-role.typed::after {
-  content: "";
-  display: inline-block;
-  width: 0.055em;
-  height: 0.92em;
-  margin-left: 0.07em;
-  vertical-align: -0.12em;
-  background: currentColor;
-  animation: intro-caret 1.1s steps(1, end) infinite;
-}
-
-#intro-role.typed.editing::after {
-  animation: none;
+body.ready #app canvas {
   opacity: 1;
 }
-
-@keyframes intro-caret {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
+#app canvas:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--accent);
 }
 
-/* ---------------------------------------------------------------
-   The per-shelf blurb, mirroring #hero on the right: a header and a
-   body paragraph, sourced from that bookshelf's own info.txt (see
-   main.js section 2) and swapped by updateShelfInfoPanel() whenever the
-   carousel brings a different shelf to the front. Right-anchored as a
-   block (so it stays clear of the shelf in the middle of the screen),
-   but the text inside reads left-aligned rather than ragged-right.
-   Both lines get the SAME explicit width (not just a max-width) so they
-   share one left edge — with a shrink-to-fit width, flex-end alignment
-   collapses each line's box down to its own content, leaving text-align
-   nothing to actually do and letting a short header drift away from a
-   longer body's left edge.
-   --------------------------------------------------------------- */
+/* ---------- the index ---------- */
 
 #shelf-info {
   position: fixed;
-  top: 50%;
-  left: 0;
-  right: 0;
-  transform: translateY(-50%);
-  z-index: 11; /* above the canvas (10): a pulled-out book used to hide this text; clicks still pass through (pointer-events: none) */
+  left: var(--gutter); /* main.js moves it, so index and shelf sit centred as one group */
+  top: 84px;
+  bottom: 44px;
+  z-index: 11;
+  width: clamp(340px, 31vw, 468px);
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 10px;
-  /* extra right-side padding (vs #hero's 4vw) so this block — and the
-     shelf silhouette it needs to clear — has room to sit apart from the
-     cabinet as it swings through the middle of the screen */
-  padding: 0 6vw;
-  pointer-events: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
-
-#shelf-info-header,
-#shelf-info-body {
-  width: 26vw;
-  text-align: left;
+/* auto margins centre it when there is room and let it scroll when there isn't */
+#shelf-info::before,
+#shelf-info::after {
+  content: "";
+  margin: auto;
 }
-
-#shelf-info-header {
+#shelf-info h1 {
   margin: 0;
-  color: var(--ink);
-  font-family: Montserrat, system-ui, sans-serif;
-  font-weight: 600;
-  font-size: clamp(26px, 3.2vw, 44px);
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  opacity: 1;
-  transition: opacity 0.25s ease;
+  font-size: clamp(32px, 3.4vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
-
-#shelf-info-body {
-  margin: 0;
+.shelf-intro {
+  margin: 14px 0 0;
   color: var(--muted);
-  font-family: inherit;
-  font-size: clamp(15px, 1.3vw, 18px);
-  line-height: 1.5;
-  opacity: 1;
-  transition: opacity 0.25s ease;
+  line-height: 1.55;
 }
-
-#shelf-info.swapping #shelf-info-header,
-#shelf-info.swapping #shelf-info-body {
-  opacity: 0;
+/* one sheet of glass for the whole list (the material is in home/glass.css) */
+#book-list {
+  position: relative;
+  margin-top: 24px;
+  padding: 8px;
+  border-radius: 26px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); /* the scrolling column would clip a drop shadow */
 }
-
-/* ---------------------------------------------------------------
-   The reading toolbar. Pages themselves render in the 3D scene now
-   (see the open-book section of main.js) — this bar just shows the
-   title and gives reliable Prev/Next/Close buttons alongside the
-   "click a page directly" interaction.
-   --------------------------------------------------------------- */
-
-#reading-panel,
-#paper-panel,
-#preview-panel {
-  display: none;
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  transform: translateX(-50%);
-  background: rgba(250, 250, 248, 0.97);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 20px;
-  padding: 14px 20px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
-  text-align: center;
-  z-index: 20;
-}
-
-#reading-panel.visible,
-#paper-panel.visible,
-#preview-panel.visible {
-  display: block;
-}
-
-#paper-title,
-#reading-title {
-  margin: 0 0 10px;
-  color: var(--ink);
-  font-size: 18px;
-}
-
-#preview-title {
-  color: var(--ink);
-  font-size: 18px;
-  font-weight: bold;
-}
-
-#reading-controls,
-#paper-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-#reading-controls button,
-#paper-controls button {
-  border: none;
-  background: #2f3438;
-  color: #f5f5f3;
-  padding: 8px 14px;
-  border-radius: 3px;
-  cursor: pointer;
+#book-list h2 {
+  margin: 12px 12px 4px;
   font-size: 14px;
-}
-
-#reading-controls button:hover,
-#paper-controls button:hover {
-  background: #23272a;
-}
-
-#reading-controls button:disabled,
-#paper-controls button:disabled {
-  background: #bcbcba;
-  cursor: default;
-}
-
-#reading-counter,
-#paper-counter {
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--muted);
-  font-size: 13px;
 }
-
-/* ---------------------------------------------------------------
-   Portrait layout (phones, and an iPad held upright): the desktop
-   arrangement — hero and shelf-info floating left/right of a full-bleed,
-   centered canvas — reads badly on a narrow-tall screen, so #main-row
-   (see index.html) becomes a real flex row instead: the hero becomes a
-   centered top banner, the canvas (the bookshelf) keeps the left
-   column, and the shelf blurb takes the right column beside it,
-   vertically centered the same way it is on desktop (compare
-   #shelf-info above, outside this media query). #main-row is
-   `display: contents` by default (see above the media query) so it's
-   invisible to layout on desktop — both children stay exactly as they
-   were.
-
-   While a book/paper is open (main.js toggles body.reading-active), the
-   canvas takes the full width instead — the open-book spread needs the
-   room to be legible, which is the whole point of this layout pass.
-
-   A boxed-off column like this clips anything that pokes past its
-   edge, including the shelf's own cast shadow — see the shadowOffsetX
-   comment by sceneWidth in main.js for the fix that keeps that shadow
-   from reading as a visible "frame" around the shelf.
-
-   .nav-arrow (children of #app — see index.html): the floor-mounted 3D
-   arrows are fiddly to tap precisely and main.js hides them in portrait
-   (see the portraitQuery handling there); these plain, always-in-the-
-   same-spot buttons replace them for touch.
-   --------------------------------------------------------------- */
-
-#main-row {
-  display: contents;
+#book-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-
-.nav-arrow {
-  display: none; /* shown only in portrait, below */
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 5;
-  width: 44px;
-  height: 44px;
+#book-list ul + h2 {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.book-link {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-content: center;
   align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.85);
+  width: 100%;
+  min-height: 64px;
+  padding: 5px 14px 5px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
   color: var(--ink);
-  font-size: 26px;
-  line-height: 1;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
-  touch-action: manipulation;
+  transition: background-color 0.2s ease;
+}
+/* The book itself, small: the front panel of its jacket. A jacket is
+   back | spine | front, so the front is the right-hand 44% of the image. */
+.book-link i {
+  grid-row: 1 / 3;
+  width: 38px;
+  aspect-ratio: 1033 / 1467;
+  border-radius: 2px 4px 4px 2px;
+  background-position: 100% 50%;
+  background-size: 227.5% 100%;
+  box-shadow: inset 3px 0 2px -1px rgba(0, 0, 0, 0.45), 0 1px 1px rgba(0, 0, 0, 0.25), 0 6px 10px -4px rgba(0, 0, 0, 0.5);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.book-link strong {
+  align-self: end;
+  font-family: var(--heading);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.book-link span {
+  grid-column: 2;
+  align-self: start;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.book-link small {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.book-link:hover,
+.book-link.selected {
+  background: color-mix(in srgb, var(--ink), transparent 91%);
+}
+/* it leans out of the list as the real one slides off the shelf */
+@media (prefers-reduced-motion: no-preference) {
+  .book-link:hover i,
+  .book-link.selected i {
+    transform: translateY(-2px) rotate(-4deg) scale(1.1);
+  }
+}
+.book-link:focus-visible {
+  outline-offset: -2px;
 }
 
-/* A png in src/assets/arrows/ replaces the ‹ › glyph. The glyph is pushed
-   out of sight rather than display:none'd, so the button keeps its text as
-   an accessible name. main.js adds .has-image only when a file was actually
-   found, and .mirrored when one shared arrow.png is serving both sides. */
-.nav-arrow.has-image {
-  color: transparent;
-  text-indent: -9999px;
-  overflow: hidden;
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 56% auto;
-}
-/* These two buttons stand in for the floor arrows in portrait, so they have
-   to show the image exactly the way the floor arrows do: flipped vertically
-   (see arrowTexture in main.js, which does the same thing for the same
-   reason), and mirrored on the left when one shared arrow.png serves both
-   sides. Without the vertical flip the phone arrows curved the opposite way
-   to the desktop ones from the very same file. */
-.nav-arrow.has-image {
-  transform: translateY(-50%) scaleY(-1);
-}
-.nav-arrow.has-image.mirrored {
-  transform: translateY(-50%) scale(-1, -1);
-}
-.nav-arrow.has-image:active {
-  transform: translateY(-50%) scaleY(-1) scale(0.93);
-}
-.nav-arrow.has-image.mirrored:active {
-  transform: translateY(-50%) scale(-1, -1) scale(0.93);
+@media (max-height: 820px) {
+  #shelf-info {
+    top: 80px;
+    bottom: 16px;
+  }
+  .shelf-intro {
+    margin-top: 8px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  #book-list {
+    margin-top: 12px;
+    padding: 6px;
+    border-radius: 22px;
+  }
+  #book-list h2 {
+    margin-top: 6px;
+    margin-bottom: 0;
+  }
+  #book-list ul + h2 {
+    margin-top: 4px;
+    padding-top: 8px;
+  }
+  .book-link {
+    grid-template-columns: 31px minmax(0, 1fr) auto;
+    min-height: 50px;
+    padding-block: 3px;
+    border-radius: 16px;
+  }
+  .book-link i {
+    width: 31px;
+  }
 }
 
-#nav-prev {
-  left: 10px;
-}
-
-#nav-next {
-  right: 10px;
-}
+/* ---------- phones and upright tablets: shelf on top, index below ---------- */
 
 @media (orientation: portrait) {
   body {
     display: flex;
     flex-direction: column;
     height: 100vh;
-    height: 100dvh; /* overrides the line above in browsers that support it — accounts for a mobile browser's address bar showing/hiding instead of jumping the layout under it */
+    height: 100dvh;
   }
-
-  #hero {
-    position: static;
-    top: auto;
-    transform: none;
-    align-items: center;
-    justify-content: flex-start;
-    text-align: center;
-    flex: none;
-    /* env() covers a notch; the flat 56px is what actually clears a
-       mobile browser's own address bar sitting on top of the hero, with
-       some extra breathing room below it. */
-    padding: calc(env(safe-area-inset-top, 0px) + 56px) 6vw 12px;
-  }
-
-  #intro-left,
-  #intro-right {
-    text-align: center;
-  }
-
-  #intro-right {
-    max-width: 100%;
-  }
-
   #main-row {
     display: flex;
     flex: 1;
-    min-height: 0; /* let #app/#shelf-info size within the remaining space instead of overflowing it */
+    flex-direction: column;
+    min-height: 0;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 68px);
   }
-
   #app {
-    position: relative; /* so .nav-arrow (absolute) hugs THIS column's edges, not the viewport's */
+    position: relative;
     inset: auto;
-    flex: 0 0 55%;
-    min-width: 0;
+    flex: 0 0 40%;
+    width: 100%;
+    min-height: 0; /* the canvas has a fixed pixel size; without this it props the column open */
+    overflow: hidden;
   }
-
   #shelf-info {
     position: static;
-    top: auto;
-    transform: none;
     flex: 1;
-    min-width: 0;
-    align-items: flex-start;
-    justify-content: center; /* vertically centered alongside the shelf, same as desktop */
-    padding: 20px 5vw;
+    width: auto;
+    min-height: 0;
+    padding: 14px var(--gutter) calc(env(safe-area-inset-bottom, 0px) + 24px);
   }
-
-  #shelf-info-header,
-  #shelf-info-body {
-    width: 100%;
+  #shelf-info::before,
+  #shelf-info::after {
+    content: none;
   }
-
-  .nav-arrow {
-    display: flex;
+  #shelf-info h1 {
+    font-size: 26px;
   }
-
-  /* Sitting at the vertical centre, these landed right on top of the
-     cabinet. In the bottom corners of the canvas they are out of the way
-     of the shelf and easier to reach one-handed. */
-  .nav-arrow {
-    top: auto;
-    bottom: 6px;
-    transform: none;
-    width: 48px;
-    height: 48px;
-    background: rgba(255, 255, 255, 0.92);
+  .theme-toggle {
+    position: fixed;
+    z-index: 14;
+    top: calc(env(safe-area-inset-top, 0px) + 72px);
+    right: 14px;
+    bottom: auto;
   }
-  .nav-arrow:active {
-    transform: scale(0.93);
+  .shelf-intro {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.45;
   }
-  /* `transform: none` above wiped out the flip and the left-side mirroring,
-     so both phone arrows pointed the same way. Restated here without the
-     translateY, which portrait does not use. */
-  .nav-arrow.has-image {
-    transform: scaleY(-1);
+  #book-list {
+    margin-inline: -8px;
   }
-  .nav-arrow.has-image.mirrored {
-    transform: scale(-1, -1);
-  }
-  .nav-arrow.has-image:active {
-    transform: scaleY(-1) scale(0.93);
-  }
-  .nav-arrow.has-image.mirrored:active {
-    transform: scale(-1, -1) scale(0.93);
-  }
-
-  /* While reading, #app breaks out of the #main-row flex flow entirely
-     and covers the full viewport (same as it always does on desktop) —
-     #main-row only ever gives #app the row BELOW the hero banner, so a
-     zoomed-in page could only ever fill down to that row's own top
-     edge, reading as cut off by the hero sitting above it. z-index
-     above #hero's (1) so the page actually covers it, not just reaches
-     behind it. */
+  /* an open book takes the whole screen, over everything else */
   body.reading-active #app {
     position: fixed;
     inset: 0;
     z-index: 15;
   }
-
-  body.reading-active #shelf-info {
-    display: none;
-  }
 }
 
+/* ---------- a loose paper being read (only used if a shelf has papers/) ---------- */
 
-
-/* ---------------------------------------------------------------
-   Polish layer: loader, fade-in, keyboard focus, press feedback,
-   hint text, reduced motion.
-   --------------------------------------------------------------- */
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
+#paper-panel {
+  display: none;
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: center;
+}
+#paper-panel.visible {
+  display: block;
+}
+#paper-title {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+#paper-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#paper-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
   border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--on-ink);
+  cursor: pointer;
 }
+#paper-controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#paper-controls svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#paper-counter {
+  min-width: 3.2em;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---------- loading, hints ---------- */
 
 #loader {
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
+  display: grid;
+  place-content: center;
+  gap: 16px;
   background: var(--bg);
   color: var(--muted);
-  font-size: 14px;
-  letter-spacing: 0.02em;
+  font-size: 15px;
   transition: opacity 0.6s ease, visibility 0.6s;
 }
-
 #loader.done {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
 }
-
-.loader-books {
-  display: flex;
-  align-items: flex-end;
-  gap: 5px;
-  height: 44px;
-}
-
-.loader-books i {
-  display: block;
-  width: 10px;
+.loader-bar {
+  width: 160px;
+  height: 3px;
+  overflow: hidden;
   border-radius: 2px;
-  background: #3a4a5a;
-  animation: loader-book 1.1s ease-in-out infinite;
+  background: var(--line);
 }
-.loader-books i:nth-child(1) { height: 30px; animation-delay: 0s; }
-.loader-books i:nth-child(2) { height: 40px; animation-delay: 0.12s; background: #4a4038; }
-.loader-books i:nth-child(3) { height: 34px; animation-delay: 0.24s; background: #3a4a42; }
-.loader-books i:nth-child(4) { height: 42px; animation-delay: 0.36s; background: #4a3838; }
-
-@keyframes loader-book {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-
-#app canvas {
-  opacity: 0;
-  transition: opacity 0.7s ease;
-  outline: none;
-}
-body.ready #app canvas {
-  opacity: 1;
-}
-
-/* keyboard focus is always visible, mouse clicks don't draw a ring */
-#app canvas:focus-visible {
-  box-shadow: inset 0 0 0 3px rgba(47, 52, 56, 0.55);
-}
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
-#reading-controls button,
-#paper-controls button,
-.nav-arrow {
-  transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
-}
-#reading-controls button:active:not(:disabled),
-#paper-controls button:active:not(:disabled) {
-  transform: scale(0.95);
-}
-.nav-arrow:active {
-  transform: translateY(-50%) scale(0.93);
-}
-#reading-controls button[aria-pressed="true"] {
+.loader-bar::after {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 2px;
   background: var(--ink);
+  animation: loader-slide 1.2s ease-in-out infinite alternate;
 }
-
-#reading-panel,
-#paper-panel,
-#preview-panel {
-  animation: panel-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes panel-in {
-  from { opacity: 0; transform: translate(-50%, 10px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
-}
-
-/* 4.83:1 against white. At 12px this text has to clear WCAG AA's 4.5:1 for
-   normal-size text, and the greys it used before (#8a8d91, #9a9da1) came in
-   at 3.56 and 2.72 — the keyboard hint, of all things, was the least legible
-   text on the page for anyone who needed it. */
-.key-hint {
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: 12px;
+@keyframes loader-slide {
+  to { transform: translateX(150%); }
 }
 
 #key-hint {
   position: fixed;
   left: 50%;
-  bottom: 14px;
+  bottom: 16px;
+  z-index: 12;
   transform: translateX(-50%);
-  z-index: 5;
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 0.02em;
+  font-size: 13px;
   pointer-events: none;
 }
-/* While a book is open the hint stays, but says something different (main.js
-   swaps the text): the shelf keys do nothing in here, and Z does nothing out
-   there, so advertising both at once would be advertising dead keys half the
-   time. The backdrop is nearly black while reading, so the grey flips light:
-   7.52:1 against the dim sheet, which clears AAA. */
+/* While a book is open the hint names the reading keys instead (main.js swaps
+   the text) and sits over the dark room, clear of the page counter. */
 body.reading-active #key-hint {
-  color: #9da1a5;
-  /* clear of #reading-panel, which is docked at bottom:24px, is about 37px
-     tall and sits above this at z-index 30: left where it was, the panel
-     covered the middle of the hint entirely */
+  left: 50%;
   bottom: 74px;
-  /* and above the canvas. At its browsing z-index of 5 the hint sits UNDER
-     #app, which is fine while the canvas is transparent, but the dimming
-     sheet painted inside that canvas hid the hint completely once a book
-     was open. */
   z-index: 31;
-  /* the open book's own page can reach this far down, and grey text on a
-     cream page is unreadable, so the hint carries its own backdrop here the
-     way #reading-panel and #toast do */
+  transform: translateX(-50%);
   padding: 5px 14px;
   border-radius: 999px;
   background: rgba(18, 19, 21, 0.72);
+  color: #c3c7cc;
 }
-
-/* #toast is docked at bottom:76px, which is exactly where the reading hint
-   now sits, so it steps up out of the way while a book is open. */
 body.reading-active #toast {
   bottom: 124px;
 }
-/* touch devices have no keyboard */
-@media (hover: none), (orientation: portrait) {
-  #key-hint,
-  .key-hint {
+.key-hint {
+  display: none;
+}
+/* touch devices have no keyboard; short windows need the room */
+@media (hover: none), (orientation: portrait), (max-height: 820px) {
+  #key-hint {
     display: none;
   }
 }
@@ -786,166 +396,50 @@ body.reading-active #toast {
 @media (prefers-reduced-motion: reduce) {
   #loader,
   #app canvas,
-  #intro-role,
-  #shelf-info-header,
-  #shelf-info-body,
   #reading-panel,
-  #paper-panel,
-  #preview-panel {
+  #paper-panel {
     transition: none;
+  }
+  .loader-bar::after {
     animation: none;
   }
-  .loader-books i {
-    animation: none;
-  }
 }
-
-
-/* ---------------------------------------------------------------
-   Phone layout, round two: a much bigger bookshelf (full width, the
-   text moved BELOW it) plus a row of big book buttons — the thin
-   book spines are hard to tap, so every book also gets a button.
-   --------------------------------------------------------------- */
-
-#book-list {
-  display: none;
-}
-
-@media (orientation: portrait) {
-  #hero {
-    padding: calc(env(safe-area-inset-top, 0px) + 72px) 5vw 0; /* clears the nav pill */
-    gap: 2px;
-  }
-  #intro-left {
-    font-size: 15px;
-  }
-  #intro-role {
-    font-size: clamp(24px, 7.5vw, 34px);
-  }
-
-  #main-row {
-    flex-direction: column;
-  }
-  #app {
-    flex: 1 1 0;
-    width: 100%;
-    min-height: 0; /* the canvas has a fixed pixel size; without this it props the column open and pushes the text off-screen */
-    overflow: hidden;
-  }
-
-  #shelf-info {
-    flex: none;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 6px;
-    padding: 4px 5vw calc(env(safe-area-inset-bottom, 0px) + 12px);
-    pointer-events: auto;
-  }
-  #shelf-info-header {
-    font-size: 19px;
-  }
-  #shelf-info-body {
-    font-size: 13px;
-    line-height: 1.4;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  #book-list {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 4px 0 2px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  #book-list::-webkit-scrollbar {
-    display: none;
-  }
-  .book-chip {
-    flex: none;
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 22px;
-    border: 1.5px solid #c9ccd0;
-    background: #ffffff;
-    color: var(--ink);
-    font: 600 14px Geist, Inter, system-ui, sans-serif;
-    white-space: nowrap;
-    cursor: pointer;
-    touch-action: manipulation;
-    transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
-  }
-  .book-chip:active {
-    transform: scale(0.96);
-  }
-  .book-chip.selected {
-    background: #2f3438;
-    border-color: #2f3438;
-    color: #ffffff;
-  }
-
-  /* the chips do the job of the "currently pulled out" label */
-  #preview-panel {
-    display: none !important;
-  }
-}
-
-/* while reading, the shelf arrows have no business over the page; keep the counter on one line */
-body.reading-active .nav-arrow {
-  display: none;
-}
-#reading-counter,
-#paper-counter {
-  white-space: nowrap;
-}
-
-/* Icon-only reading controls: less clutter */
-#reading-controls, #paper-controls { display:flex; align-items:center; justify-content:center; gap:6px; }
-.icon-btn { width:40px; height:40px; padding:0 !important; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; }
-.icon-btn svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-#reading-close, #paper-close { margin-left:6px; }
-#sound-toggle .mute { display:none; }
-#sound-toggle.off .waves { display:none; }
-#sound-toggle.off .mute { display:inline; }
-#reading-counter, #paper-counter { min-width:3.2em; text-align:center; font-variant-numeric:tabular-nums; }
 
 /* ---------------------------------------------------------------
    Reading mode: dimmed room, edge arrows, top-right tools
    --------------------------------------------------------------- */
 .reading-ui { opacity: 0; pointer-events: none; transition: opacity .35s ease .45s, transform .15s ease, background-color .15s ease; z-index: 30; }
 body.reading-active .reading-ui { opacity: 1; pointer-events: auto; }
-body.reading-active #hero, body.reading-active #shelf-info { opacity: 0; pointer-events: none; }
+body.reading-active #shelf-info { opacity: 0; visibility: hidden; }
 /* reading-active comes off the moment a close starts, so the room can undim
-   while the book flies home. The shelf blurb ("My Projects!") would otherwise
-   fade straight back in underneath a book still in mid-air; this holds it out
-   until closeBook's timeline actually finishes (main.js adds and removes
+   while the book flies home. The index would otherwise fade
+   straight back in under a book still in mid-air; this holds it out until
+   closeBook's timeline actually finishes (main.js adds and removes
    .closing-book around it). */
 body.closing-book #shelf-info { opacity: 0; pointer-events: none; }
-/* The reading hint names the page-turn keys and the panel names the book you
-   are already looking at: a second is enough for both, and after that they are
-   just text competing with the page. The controls stay — only the words go. */
-body.reading-active.hint-faded #key-hint,
-body.reading-active.hint-faded #reading-panel { opacity: 0; }
-#hero, #shelf-info, #key-hint, #reading-panel { transition: opacity .4s ease; }
+/* The key hint shows once as a book opens; the page count returns for a moment
+   on every turn. On a phone there is room below the page, so it stays. */
+body.reading-active.hint-faded #key-hint { opacity: 0; }
+@media (orientation: landscape) {
+  body.reading-active.counter-faded #reading-panel { opacity: 0; }
+}
+#shelf-info, #key-hint, #reading-panel { transition: opacity .4s ease; }
 
 .reading-edge, .tool-btn {
   display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid rgba(255,255,255,.18); border-radius: 50%;
-  background: rgba(255,255,255,.12); color: #fff; cursor: pointer; padding: 0;
+  background: rgba(44,47,52,.86); color: #fff; cursor: pointer; padding: 0;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .reading-edge svg, .tool-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.reading-edge { position: fixed; top: 50%; width: 52px; height: 52px; margin-top: -26px; }
-.reading-edge-left { left: max(12px, 2vw); }
-.reading-edge-right { right: max(12px, 2vw); }
-#reading-tools { position: fixed; top: 16px; right: max(12px, 2vw); display: flex; gap: 8px; }
+.reading-edge { position: fixed; top: 50%; width: 46px; height: 46px; margin-top: -23px; }
+.reading-edge-left { left: max(12px, 1.4vw); }
+.reading-edge-right { right: max(12px, 1.4vw); }
+/* a column in the margin, so the tools never sit on top of the page */
+#reading-tools { position: fixed; top: 16px; right: max(12px, 1.4vw); display: flex; flex-direction: column-reverse; gap: 8px; }
 .tool-btn { width: 42px; height: 42px; }
-.reading-edge:hover:not(:disabled), .tool-btn:hover { background: rgba(255,255,255,.26); transform: scale(1.07); }
-.reading-edge:active:not(:disabled), .tool-btn:active { transform: scale(.92); background: rgba(255,255,255,.34); }
+.reading-edge:hover:not(:disabled), .tool-btn:hover { background: rgb(84,89,97); }
 .reading-edge:focus-visible, .tool-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 body.reading-active .reading-edge:disabled { opacity: .18; cursor: default; pointer-events: none; }
 #sound-toggle .mute { display: none; }
@@ -954,20 +448,24 @@ body.reading-active .reading-edge:disabled { opacity: .18; cursor: default; poin
 
 /* the slim title / page counter that stays at the bottom */
 #reading-panel {
+  display: none; position: fixed; left: 50%; transform: translateX(-50%);
   background: rgba(18,19,21,.7); border: 1px solid rgba(255,255,255,.12); color: #f2f2f0;
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   padding: 8px 18px; border-radius: 999px; box-shadow: none; bottom: 18px; z-index: 30;
 }
 #reading-panel.visible { display: flex; align-items: baseline; gap: 12px; }
 #reading-title { margin: 0; color: #fff; font-size: 15px; font-weight: 600; }
-#reading-counter { color: rgba(255,255,255,.75); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 0; }
-#reading-panel .key-hint { display: none; }
+#reading-counter { white-space: nowrap; color: rgba(255,255,255,.75); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 0; }
 
-@media (max-width: 800px), (pointer: coarse) {
-  .reading-edge { width: 44px; height: 44px; margin-top: -22px; background: rgba(0,0,0,.35); }
-  .reading-edge-left { left: 8px; } .reading-edge-right { right: 8px; }
-  #reading-tools { top: 10px; right: 10px; }
-  .tool-btn { background: rgba(0,0,0,.4); }
+/* phones: page turns in the bottom corners, within reach of either thumb and off the text */
+@media (orientation: portrait) {
+  .reading-edge { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); width: 48px; height: 48px; margin: 0; }
+  .reading-edge-left { left: 14px; }
+  .reading-edge-right { right: 14px; }
+  #reading-tools { top: calc(env(safe-area-inset-top, 0px) + 12px); right: 14px; flex-direction: row; }
+  .tool-btn { width: 44px; height: 44px; }
+  #reading-panel { bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); }
+  #reading-title { display: none; } /* the page itself says which project it is */
 }
 
 
@@ -999,10 +497,6 @@ body.reading-active .reading-edge:disabled { opacity: .18; cursor: default; poin
   background: #f8f8f6;
 }
 
-/* The zoom button reads as "on" while zoomed in. */
-.tool-btn.on { background: rgba(255,255,255,.3); }
-.tool-btn.on .plus { display: none; }
-
 /* ---------------------------------------------------------------------
    TOAST
    One short message, bottom centre, out of the way of everything.
@@ -1030,21 +524,4 @@ body.reading-active .reading-edge:disabled { opacity: .18; cursor: default; poin
 
 @media (prefers-reduced-motion: reduce) {
   #sharp-pages, #toast { transition: none; }
-}
-
-
-/* ---------------------------------------------------------------
-   The book chips scroll sideways when there are more than fit. A row
-   that just stops at the edge looks like the end of the list, so the
-   side you can still scroll towards is faded out — and only while
-   there is actually something past it (main.js updateBookListFade).
-   --------------------------------------------------------------- */
-#book-list.fade-end {
-  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent 100%);
-}
-#book-list.fade-start {
-  mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent 100%);
-}
-#book-list.fade-start.fade-end {
-  mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%);
 }

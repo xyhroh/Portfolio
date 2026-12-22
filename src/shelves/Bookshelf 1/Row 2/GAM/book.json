@@ -1,0 +1,19 @@
+{
+  "row": 1,
+  "order": 2,
+  "title": "Pinpoint",
+  "blurb": "Android bowling coach app",
+  "role": "Product manager and UX/UI designer, 2026",
+  "color": "#341030",
+  "contents": [
+    "The problem",
+    "Research",
+    "Who it is for",
+    "From research to structure",
+    "Finding the look",
+    "The neon direction",
+    "What shipped",
+    "Validation"
+  ],
+  "accent": "#7d4a8f"
+}

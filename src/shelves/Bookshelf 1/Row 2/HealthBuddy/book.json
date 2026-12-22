@@ -1,0 +1,19 @@
+{
+  "row": 1,
+  "order": 1,
+  "title": "HealthBuddy",
+  "blurb": "SingHealth patient app redesign",
+  "role": "Sole UX designer and researcher, 2025",
+  "color": "#0f3b36",
+  "contents": [
+    "The problem",
+    "What else exists",
+    "Research",
+    "Objectives 1 and 2",
+    "Objectives 3 and 4",
+    "Before and after: home",
+    "Before and after: tasks",
+    "What I would change"
+  ],
+  "accent": "#1c6f66"
+}
