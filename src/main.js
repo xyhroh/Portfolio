@@ -501,6 +501,7 @@ function buildProjectsForShelf(shelfName) {
       contents: contents ?? [],
       slug: slugify(folder), // the folder, not the title, so shared links survive a rename
       folder,
+      shelf: shelfName,
       container: where.container,
       row: where.row,
       color: color ? parseInt(color.slice(1), 16) : palette[i % palette.length],
@@ -2716,7 +2717,8 @@ function openBook(book) {
   gsap.to(camera.position, { ...readingCameraPos, duration: beat1 + beat2, ease: "sine.inOut", overwrite: "auto" });
   gsap.to(controls.target, { ...readingTarget, duration: beat1 + beat2, ease: "sine.inOut", overwrite: "auto" });
   easeViewShift({ x: 0, y: 0 }, beat1 + beat2);
-  announce(`Opened ${project.title}. Page 1 of ${project.pages.length}.`);
+  readingAsText.hidden = !textFor(project);
+  announce(`Opened ${project.title}. Page 1 of ${project.pages.length}. The pages are pictures. Choose Read as text to hear them.`);
   playThud();
 }
 
@@ -2993,6 +2995,66 @@ readingLink?.addEventListener("click", async () => {
   }
 });
 
+// ---- the open book as text
+// text.md in a book's folder holds the same words as its pages: "# " starts a
+// page, "> " is the line under its title, "## " a heading, "- " a bullet and
+// **bold** is bold. It loads only when someone asks for it.
+const bookTextModules = import.meta.glob("/src/shelves/*/*/*/text.md", { query: "?raw", import: "default" });
+const textView = document.getElementById("text-view");
+const textBody = document.getElementById("text-body");
+const readingAsText = document.getElementById("reading-as-text");
+const textFor = (project) => bookTextModules[`/src/shelves/${project.shelf}/${project.container}/${project.folder}/text.md`];
+
+function inlineText(node, line) {
+  line.split("**").forEach((part, i) => {
+    if (!part) return;
+    const piece = i % 2 ? document.createElement("strong") : document.createTextNode("");
+    piece.textContent = part;
+    node.append(piece);
+  });
+  return node;
+}
+
+function renderBookText(source) {
+  const make = (tag) => document.createElement(tag);
+  textBody.replaceChildren();
+  let page = null;
+  let list = null;
+  for (const raw of source.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (!line.startsWith("- ")) list = null;
+    if (line.startsWith("# ")) {
+      page = make("section");
+      page.append(inlineText(make("h3"), line.slice(2)));
+      textBody.append(page);
+    } else if (line.startsWith("- ")) {
+      if (!list) page.append((list = make("ul")));
+      list.append(inlineText(make("li"), line.slice(2)));
+    } else if (line.startsWith("## ")) page.append(inlineText(make("h4"), line.slice(3)));
+    else if (line.startsWith("> ")) page.append(Object.assign(inlineText(make("p"), line.slice(2)), { className: "text-sub" }));
+    else page.append(inlineText(make("p"), line));
+  }
+}
+
+async function openTextView() {
+  const state = readingState;
+  const load = state && textFor(state.project);
+  if (!load) return;
+  const source = await load();
+  if (readingState !== state || textView.open) return;
+  document.getElementById("text-title").textContent = state.project.title;
+  renderBookText(source);
+  textView.showModal();
+  // start at the page the reader was on
+  const first = state.mode === "single" ? state.currentIndex : Math.max(0, state.currentIndex * 2 - 1);
+  const page = textBody.children[first];
+  textView.scrollTop = first && page ? page.offsetTop - 88 : 0;
+}
+readingAsText?.addEventListener("click", openTextView);
+document.getElementById("text-close")?.addEventListener("click", () => textView.close());
+textView?.addEventListener("click", (event) => event.target === textView && textView.close());
+
 const paperPanel = document.getElementById("paper-panel");
 const paperTitle = document.getElementById("paper-title");
 const paperCounter = document.getElementById("paper-counter");
@@ -3028,14 +3090,12 @@ function buildBookList() {
     heading.textContent = activeShelf.rowHeadings[row] ?? `Row ${row}`;
     const list = document.createElement("ul");
     books.forEach((book) => {
-      const { title, blurb, pages, color, accent, coverImage } = book.userData.project;
+      const { title, blurb, pages, color, accent } = book.userData.project;
       const button = document.createElement("button");
       button.type = "button";
       button.className = "book-link";
       const swatch = document.createElement("i");
       swatch.style.backgroundColor = accent ?? `#${color.toString(16).padStart(6, "0")}`;
-      // the front panel of the book's own jacket (see .book-link i in style.css)
-      if (coverImage) swatch.style.backgroundImage = `url("${coverImage}")`;
       swatch.setAttribute("aria-hidden", "true");
       const name = document.createElement("strong");
       name.textContent = title;
@@ -3681,6 +3741,7 @@ function keyboardPickBook(delta) {
 
 function onKeyDown(event) {
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (textView?.open) return; // reading as text: the keys belong to that panel
   const tag = event.target.tagName;
   // let real buttons keep their own Enter/Space behaviour
   if ((tag === "BUTTON" || tag === "A") && (event.key === "Enter" || event.key === " ")) return;
@@ -3697,6 +3758,8 @@ function onKeyDown(event) {
       jumpToIndex(readingState.maxIndex);
     } else if (key === "z" || key === "Z") {
       setReadingZoom(!readingZoomed, lastReadSide);
+    } else if (key === "t" || key === "T") {
+      openTextView();
     } else if (key === "Escape") {
       if (readingZoomed) setReadingZoom(false);
       else closeBook();
@@ -3757,7 +3820,8 @@ document.addEventListener("keydown", onKeyDown);
 //    it is the same picture in the same place — they just see sharp text.
 // -----------------------------------------------------------------------
 
-const readingZoomFactor = 1.8; // how much closer than the whole-spread fit
+// how much closer than the whole-spread fit: a phone shows one small page, so it goes closer
+const readingZoomFactor = portraitQuery.matches ? 2 : 1.8;
 let readingZoomed = false;
 
 function readingFitDistance() {
@@ -3772,10 +3836,19 @@ function setReadingZoom(on, side = 1) {
   const sideSign = single ? 1 : side;
   const fit = readingFitDistance();
   const distance = on ? fit / readingZoomFactor : fit;
-  const x = on ? readingPosition.x + sideSign * (0.01 + pageWidth / 2) : readingCameraPos.x;
+  let x = on ? readingPosition.x + sideSign * (0.01 + pageWidth / 2) : readingCameraPos.x;
+  let y = readingPosition.y;
+  if (on && single) {
+    // a phone shows part of the page at this size, so start where reading
+    // starts: the top left corner, with the tools clear of the title
+    const tall = 2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    x = readingPosition.x + 0.01 + (tall * camera.aspect) / 2;
+    y += pageHeight / 2 - tall * 0.42;
+    showToast("Drag with two fingers to move around the page.");
+  }
   const duration = T(0.45);
-  gsap.to(camera.position, { x, y: readingPosition.y, z: readingTarget.z + distance, duration, ease: "power2.inOut", overwrite: "auto", onUpdate: invalidate });
-  gsap.to(controls.target, { x, y: readingPosition.y, z: readingTarget.z, duration, ease: "power2.inOut", overwrite: "auto", onUpdate: invalidate });
+  gsap.to(camera.position, { x, y, z: readingTarget.z + distance, duration, ease: "power2.inOut", overwrite: "auto", onUpdate: invalidate });
+  gsap.to(controls.target, { x, y, z: readingTarget.z, duration, ease: "power2.inOut", overwrite: "auto", onUpdate: invalidate });
   // panning is what makes being zoomed in useful: a one-finger drag still
   // turns the page, so panning rides on right-drag and two fingers
   controls.enablePan = on;
@@ -3791,6 +3864,7 @@ function syncZoomButton() {
   zoomToggle.setAttribute("aria-pressed", String(readingZoomed));
   zoomToggle.classList.toggle("on", readingZoomed);
   zoomToggle.title = readingZoomed ? "Fit the whole page (Z)" : "Zoom in to read (Z)";
+  zoomToggle.setAttribute("aria-label", readingZoomed ? "Fit the whole page" : "Zoom in to read");
 }
 if (zoomToggle) {
   zoomToggle.addEventListener("click", () => setReadingZoom(!readingZoomed, lastReadSide));

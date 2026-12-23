@@ -124,8 +124,8 @@ document.querySelectorAll(".book-card").forEach((card, i) => {
   };
   card.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && light(true, true));
   card.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && light(false));
-  card.addEventListener("focus", () => card.matches(":focus-visible") && light(true, true));
-  card.addEventListener("blur", () => light(false));
+  card.addEventListener("focusin", (e) => e.target.matches(":focus-visible") && light(true, true));
+  card.addEventListener("focusout", () => light(false));
 
   // no pointer to hover with: the stand lights as its book reaches mid-screen
   if (matchMedia("(hover: none)").matches) {

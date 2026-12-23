@@ -1,14 +1,15 @@
 {
-  "role": "UX designer, team project",
+  "role": "UX designer, team project, 2025",
   "title": "Facebook usability audit",
   "problem": "Friends, ads, reels and suggestions share one endless feed, so people spend their time clearing posts they never asked for.",
   "stats": [
     ["27", "users surveyed"],
     ["9", "heuristics scored"],
-    ["7 to 3", "proposed steps to curate a feed"]
+    ["7 to 3", "proposed steps to curate a feed, not yet tested"]
   ],
-  "outcome": "We ruled out a faster \"Not interested\" button because it leaves the work with the user. A tab of followed accounts only takes the work away.",
-  "tags": ["Usability Testing", "Heuristic Evaluation", "Research"],
+  "outcome": "We proposed a tab of followed accounts only. Facebook already has one, which our report missed, so the case study ends on a better question: why do people still clear posts by hand?",
+  "tags": ["User Survey", "Heuristic Evaluation", "Task Flows"],
   "link": "library.html?book=Facebook",
-  "prototype": "https://www.figma.com/proto/ibj2CYHgr4XSnwOENJKMmF/A2-UXG?node-id=273-4046&starting-point-node-id=273%3A4046"
+  "prototype": "https://www.figma.com/proto/ibj2CYHgr4XSnwOENJKMmF/A2-UXG?node-id=273-4046&starting-point-node-id=273%3A4046",
+  "order": 3
 }

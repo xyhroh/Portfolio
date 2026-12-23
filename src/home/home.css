@@ -335,8 +335,14 @@ div.project-stage {
   grid-template-columns: minmax(200px, 264px) minmax(0, 1fr); /* the stand: stand.css */
   gap: 32px;
   align-items: center;
+  position: relative;
   color: var(--muted);
-  text-decoration: none;
+}
+/* clicking anywhere on the card opens the book; its buttons sit above that */
+.book-cover-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
 .book-card strong {
   display: block;
@@ -345,12 +351,18 @@ div.project-stage {
   font: 600 22px/1.25 var(--heading);
   letter-spacing: -0.02em;
 }
-/* the whole card is the link; this is what shows it */
-.book-card .button {
+.book-actions {
+  position: relative;
+  z-index: 2;
   display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   width: max-content;
-  min-height: 44px;
+  max-width: 100%;
   margin-top: 20px;
+}
+.book-card .button {
+  min-height: 44px;
 }
 /* ---------- how I work ---------- */
 

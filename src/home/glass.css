@@ -159,6 +159,24 @@
 .hero {
   padding-block: 72px 64px; /* centres the copy in the panel */
 }
+/* short laptop screens: a lower panel, so the first project shows without scrolling */
+@media (min-width: 961px) and (max-height: 800px) {
+  .hero {
+    min-height: min(500px, calc(100dvh - 250px));
+    padding-block: 60px 52px;
+    --badge-w: clamp(250px, 25vw, 340px);
+  }
+  .hero h1 {
+    font-size: clamp(36px, 3.7vw, 50px);
+  }
+  .hero-sub {
+    margin-top: 18px;
+    font-size: 18px;
+  }
+  .hero-actions {
+    margin-top: 24px;
+  }
+}
 /* the copy takes the same inset as the text inside the project cards */
 .hero > :not(#lanyard) {
   margin-left: 40px;

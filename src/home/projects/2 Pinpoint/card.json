@@ -4,12 +4,13 @@
   "problem": "Bowlers practising alone can feel a throw go wrong, but can't tell which part of their delivery caused it.",
   "stats": [
     ["21", "bowlers surveyed"],
-    ["5 of 5", "chose the new build"],
+    ["5 of 5", "chose it over the last build"],
     ["2.4s", "from menu to recording"]
   ],
-  "outcome": "71% worried about camera setup, so recording opens with a guided tripod walkthrough and a live framing check. Feedback ruled out four visual directions before this one.",
+  "outcome": "71% worried about camera setup, so recording opens with a guided tripod walkthrough and a live framing check. I cut motion capture, pro comparisons and paid plans to keep the first version small.",
   "tags": ["Product Management", "UX Research", "Android"],
-  "status": "In progress. Next round: 12 to 15 bowlers, with the test order counterbalanced.",
+  "status": "In progress. Bowlers tested a one-colour build. The neon design shown here gets tested next.",
   "link": "library.html?book=GAM",
-  "prototype": "https://www.figma.com/proto/PwczoqT0OiW7FZuavtLUh6/Pinpoint?node-id=330-54"
+  "prototype": "https://www.figma.com/proto/PwczoqT0OiW7FZuavtLUh6/Pinpoint?node-id=330-54",
+  "order": 1
 }

@@ -7,8 +7,8 @@ import { fanIn } from "./fan.js";
 //   images      any png/jpg/jpeg/webp; up to 3, in filename order (the 2nd one
 //               is the big "key" screen in the middle)
 // Drop in a new folder and it's appended below the others on the next
-// refresh. Folders are ordered by name, numbers counted as numbers
-// ("2 Foo" before "10 Bar"). "hidden": true keeps a card off the page.
+// refresh. "order" in card.json sets the order; without one, folders go by
+// name ("2 Foo" before "10 Bar"). "hidden": true keeps a card off the page.
 
 const cardFiles = import.meta.glob("./projects/*/card.json", { eager: true, import: "default" });
 const imageFiles = import.meta.glob("./projects/*/*.{png,jpg,jpeg,webp}", { eager: true, import: "default" });
@@ -157,8 +157,13 @@ function buildCard(folder, data) {
 
 const projects = document.getElementById("projects");
 Object.keys(cardFiles)
-  .sort(byName)
+  .sort((a, b) => (cardFiles[a].order ?? 99) - (cardFiles[b].order ?? 99) || byName(a, b))
   .filter((path) => !cardFiles[path].hidden)
   .forEach((path) => projects.append(buildCard(path.slice(0, path.lastIndexOf("/")), cardFiles[path])));
 
 document.querySelectorAll(".project-stage").forEach(fanIn);
+
+// prototype buttons written straight into index.html
+document
+  .querySelectorAll("button[data-prototype]")
+  .forEach((button) => button.addEventListener("click", () => openPrototype(button.dataset.prototype, button.dataset.title)));

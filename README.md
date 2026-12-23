@@ -20,6 +20,10 @@ Everything below about shelves, books and `src/main.js` is the library page.
 - **Nav:** `src/nav.css`; the pill that slides on a click is `src/nav.js`.
 - **Selected work:** one folder per card in `src/home/projects/`. See the
   README there.
+- **Page styles:** each page links one file, `src/pages/<page>.css`, which lists its
+  stylesheets in order. Add a new stylesheet there, not in the HTML.
+- **Books as text:** `text.md` in a book's folder is what "Read as text" shows. When
+  a page image changes, change its words there too.
 - **Books:** one folder per book in `src/shelves/Bookshelf 1/`. See the README
   in `Row 1` for folder layout, `book.json` and the cover size.
 

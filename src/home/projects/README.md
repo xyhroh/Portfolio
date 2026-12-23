@@ -1,8 +1,8 @@
 # Selected work
 
 One folder here = one card on the home page. Add a folder, refresh, done.
-Folders are ordered by name (numbers as numbers), so start the name with
-1, 2, 3... to control the order. Keep it to 3 visible cards.
+`order` in `card.json` sets the order (1 is first); without it, folders go by
+name. Keep it to 3 visible cards.
 
 Each folder holds:
 
@@ -16,6 +16,7 @@ Each folder holds:
   "stats": [["27", "users surveyed"], ["3", "flows redesigned"], ["5 of 5", "preferred it"]],
   "outcome": "What changed, and why.",
   "tags": ["UX Research", "Prototyping", "Mobile"],
+  "order": 1,
   "link": "library.html?book=Folder Name",
   "hidden": true
 }

@@ -100,7 +100,7 @@ body.ready #app canvas {
 }
 .book-link {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-columns: 6px minmax(0, 1fr) auto;
   column-gap: 16px;
   align-content: center;
   align-items: center;
@@ -116,17 +116,12 @@ body.ready #app canvas {
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
-/* The book itself, small: the front panel of its jacket. A jacket is
-   back | spine | front, so the front is the right-hand 44% of the image. */
+/* a slim bar in the book's main colour (its "accent" in book.json) */
 .book-link i {
   grid-row: 1 / 3;
-  width: 38px;
-  aspect-ratio: 1033 / 1467;
-  border-radius: 2px 4px 4px 2px;
-  background-position: 100% 50%;
-  background-size: 227.5% 100%;
-  box-shadow: inset 3px 0 2px -1px rgba(0, 0, 0, 0.45), 0 1px 1px rgba(0, 0, 0, 0.25), 0 6px 10px -4px rgba(0, 0, 0, 0.5);
-  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  width: 6px;
+  height: 40px;
+  border-radius: 3px;
 }
 .book-link strong {
   align-self: end;
@@ -152,13 +147,6 @@ body.ready #app canvas {
 .book-link:hover,
 .book-link.selected {
   background: color-mix(in srgb, var(--ink), transparent 91%);
-}
-/* it leans out of the list as the real one slides off the shelf */
-@media (prefers-reduced-motion: no-preference) {
-  .book-link:hover i,
-  .book-link.selected i {
-    transform: translateY(-2px) rotate(-4deg) scale(1.1);
-  }
 }
 .book-link:focus-visible {
   outline-offset: -2px;
@@ -188,13 +176,12 @@ body.ready #app canvas {
     padding-top: 8px;
   }
   .book-link {
-    grid-template-columns: 31px minmax(0, 1fr) auto;
     min-height: 50px;
     padding-block: 3px;
     border-radius: 16px;
   }
   .book-link i {
-    width: 31px;
+    height: 34px;
   }
 }
 
@@ -525,3 +512,55 @@ body.reading-active .reading-edge:disabled { opacity: .18; cursor: default; poin
 @media (prefers-reduced-motion: reduce) {
   #sharp-pages, #toast { transition: none; }
 }
+
+/* ---------------------------------------------------------------------
+   THE BOOK AS TEXT (text.md, built by main.js)
+   --------------------------------------------------------------------- */
+#reading-zoom.on .plus { display: none; }
+#reading-as-text span { display: none; }
+/* on a phone the page's own type is small, so this button says what it does */
+@media (orientation: portrait) {
+  #reading-as-text { width: auto; padding: 0 16px; border-radius: 22px; font: 600 14px/1 var(--heading); white-space: nowrap; }
+  #reading-as-text svg { display: none; }
+  #reading-as-text span { display: inline; }
+}
+@media (max-width: 350px) {
+  #sound-toggle { display: none; }
+}
+#text-view {
+  width: min(760px, 100vw - 24px);
+  max-width: none;
+  height: min(900px, 100dvh - 24px);
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#text-view::backdrop { background: rgba(8, 9, 12, 0.72); }
+#text-view header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px 14px 28px;
+  background: var(--bg);
+}
+#text-title { margin: 0; font: 600 18px/1.3 var(--heading); }
+#text-view header .button { flex: none; min-height: 44px; }
+#text-body { padding: 0 28px 48px; font-size: 17px; line-height: 1.6; color: var(--muted); }
+#text-body section + section { margin-top: 56px; }
+#text-body h3 { margin: 12px 0 0; color: var(--ink); font: 600 30px/1.2 var(--heading); letter-spacing: -0.02em; }
+#text-body h4 { margin: 28px 0 6px; color: var(--ink); font: 600 19px/1.35 var(--heading); }
+#text-body p { margin: 8px 0 0; }
+#text-body .text-sub { margin-top: 6px; }
+#text-body ul { margin: 10px 0 0; padding-left: 22px; }
+#text-body li + li { margin-top: 8px; }
+#text-body strong { color: var(--ink); font-weight: 600; }

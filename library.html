@@ -11,10 +11,7 @@
       document.documentElement.dataset.theme =
         localStorage.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     </script>
-    <link rel="stylesheet" href="/src/base.css" />
-    <link rel="stylesheet" href="/src/nav.css" />
-    <link rel="stylesheet" href="/src/home/glass.css" />
-    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/pages/library.css" />
   </head>
   <body>
     <div class="backdrop" aria-hidden="true" hidden></div>
@@ -38,7 +35,7 @@
       <section id="shelf-info">
         <h1>Case studies</h1>
         <p class="shelf-intro">
-          Each book is one project in 7 or 8 pages: the problem, the research, the decisions, and what I would do
+          Each project book runs 7 or 8 pages: the problem, the research, the decisions, and what I would do
           differently.
         </p>
         <nav id="book-list" class="glass" aria-label="Books"></nav>
@@ -51,6 +48,8 @@
     <div id="reading-tools" class="reading-ui">
       <button id="sound-toggle" type="button" class="tool-btn" aria-pressed="false" aria-label="Page-turn sound" title="Page-turn sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
       <button id="reading-link" type="button" class="tool-btn" aria-label="Copy link to this book" title="Copy link to this book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M13.4 10.6a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></svg></button>
+      <button id="reading-zoom" type="button" class="tool-btn" aria-pressed="false" aria-label="Zoom in to read" title="Zoom in to read (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8.5 11h5"/><path class="plus" d="M11 8.5v5"/></svg></button>
+      <button id="reading-as-text" type="button" class="tool-btn" aria-label="Read as text" title="Read as text (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 10.5h14M5 15h14M5 19.5h8"/></svg><span>Read as text</span></button>
       <button id="reading-close" type="button" class="tool-btn" aria-label="Close book" title="Close book (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
 
@@ -63,6 +62,15 @@
       <img id="sharp-left" alt="" decoding="async" />
       <img id="sharp-right" alt="" decoding="async" />
     </div>
+
+    <!-- The open book as plain text (text.md in its folder): readable on a phone and by a screen reader -->
+    <dialog id="text-view" aria-labelledby="text-title">
+      <header>
+        <h2 id="text-title"></h2>
+        <button id="text-close" type="button" class="button quiet">Back to the pages</button>
+      </header>
+      <article id="text-body"></article>
+    </dialog>
 
     <div id="toast" role="status" aria-live="polite"></div>
 

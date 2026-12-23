@@ -4,11 +4,12 @@
   "problem": "Patients open the app for appointments, queue status and payments. The home screen gave none of the three priority.",
   "stats": [
     ["16", "people surveyed"],
-    ["43%", "rated navigation bad"],
+    ["6 of 14", "app users rated navigation bad"],
     ["3 to 1", "taps to Scan and Save"]
   ],
   "outcome": "I moved the next appointment, queue number and payment into the first screenful, and gave every action a visible state to stop people tapping twice.",
   "tags": ["UX Research", "Personas", "Hi-fi Prototyping"],
   "link": "library.html?book=HealthBuddy",
-  "prototype": "https://www.figma.com/proto/FifwjEiya0byeBXGzeU0pl/HealthBuddy?node-id=0-1"
+  "prototype": "https://www.figma.com/proto/FifwjEiya0byeBXGzeU0pl/HealthBuddy?node-id=0-1",
+  "order": 2
 }

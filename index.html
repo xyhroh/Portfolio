@@ -17,11 +17,7 @@
       document.documentElement.dataset.theme =
         localStorage.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     </script>
-    <link rel="stylesheet" href="/src/base.css" />
-    <link rel="stylesheet" href="/src/nav.css" />
-    <link rel="stylesheet" href="/src/home/home.css" />
-    <link rel="stylesheet" href="/src/home/stand.css" />
-    <link rel="stylesheet" href="/src/home/glass.css" />
+    <link rel="stylesheet" href="/src/pages/index.css" />
   </head>
   <body>
     <a class="skip-link" href="#work">Skip to content</a>
@@ -61,7 +57,8 @@
       <section class="more" aria-labelledby="more-title">
         <h2 class="section-title" id="more-title">More case studies</h2>
         <div class="more-list">
-          <a class="book-card" href="library.html?book=OneMoreCast" style="--glow: #ffb25e">
+          <div class="book-card" style="--glow: #ffb25e">
+            <a class="book-cover-link" href="library.html?book=OneMoreCast" tabindex="-1" aria-hidden="true"></a>
             <span class="stand" aria-hidden="true">
               <span class="stand-beam"></span>
               <span class="stand-float">
@@ -78,10 +75,14 @@
               <strong>One More Cast</strong>
               A co-op fishing game for mobile. Players rated almost every task very easy, but the hints they needed
               showed where the shop still failed.
-              <span class="button quiet">Read more</span>
+              <span class="book-actions">
+                <a class="button quiet" href="library.html?book=OneMoreCast">Read more<span class="sr-only">: One More Cast</span></a>
+                <button class="button quiet" type="button" data-title="One More Cast" data-prototype="https://www.figma.com/proto/uf8BVbwmwxQQzjdQwQ1dLj/Group4_UXG3570?node-id=54-431&amp;starting-point-node-id=54%3A431">Try the prototype<span class="sr-only">: One More Cast</span></button>
+              </span>
             </span>
-          </a>
-          <a class="book-card" href="library.html?book=bookshelf-portfolio" style="--glow: #8fb6ff">
+          </div>
+          <div class="book-card" style="--glow: #8fb6ff">
+            <a class="book-cover-link" href="library.html?book=bookshelf-portfolio" tabindex="-1" aria-hidden="true"></a>
             <span class="stand" aria-hidden="true">
               <span class="stand-beam"></span>
               <span class="stand-float">
@@ -96,10 +97,12 @@
             </span>
             <span class="book-text">
               <strong>This portfolio</strong>
-              Three rounds of testing on one question: how much process will a hiring manager actually read?
-              <span class="button quiet">Read more</span>
+              Three rounds of testing on one question: how much of the process will people actually read?
+              <span class="book-actions">
+                <a class="button quiet" href="library.html?book=bookshelf-portfolio">Read more<span class="sr-only">: This portfolio</span></a>
+              </span>
             </span>
-          </a>
+          </div>
         </div>
         <div class="more-foot">
           <a class="button quiet" href="library.html">See the whole bookshelf</a>
@@ -111,18 +114,18 @@
         <ul class="how-grid">
           <li class="glass how-card">
             <span class="how-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V13" /><path d="M14 3.5v4h4" /><path d="M7 3.5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h4" /><path d="M9 11h5M9 14.5h2.5" /><path d="m13.5 18 2.2 2.2 4.3-4.6" /></svg></span>
-            <h3>Test before I polish</h3>
+            <h3>Let testing change it</h3>
             <p>
-              On EXHI, a vendor finder for conventions, we proved the checkout flow on a hand-drawn prototype before any
-              visual design.
+              One More Cast players rated the shop very easy, but it needed the most hints. So we split it from the outfit
+              screen.
             </p>
           </li>
           <li class="glass how-card">
             <span class="how-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /><circle cx="12" cy="12" r="3.6" /><path d="M12 6.6v1.8M12 15.6v1.8M6.6 12h1.8M15.6 12h1.8" /></svg></span>
             <h3>Scope to real constraints</h3>
             <p>
-              Phone cameras in bowling alleys ruled out precise motion capture on Pinpoint, so I scoped the feature to
-              what the hardware could do.
+              A phone camera can lose a fast-moving arm, so I cut precise motion capture from Pinpoint and compared each phase
+              with an ideal position instead.
             </p>
           </li>
           <li class="glass how-card">

@@ -27,6 +27,11 @@ Notes
 - Pages must be named 1.png, 2.png, 3.png... Once a book has numbered pages,
   any other image in `pages/` is ignored.
 
+text.md (optional, one per project folder)
+  The same words as the pages, for phones and screen readers. "# " starts a
+  page, "> " is the line under its title, "## " a heading, "- " a bullet,
+  **bold** is bold. Without it the "Read as text" button is hidden.
+
 book.json (optional, one per project folder)
 --------------------------------------------
   {

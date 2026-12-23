@@ -1,6 +1,6 @@
 {
   "row": 1,
-  "order": 2,
+  "order": 1,
   "title": "Pinpoint",
   "blurb": "Android bowling coach app",
   "role": "Product manager and UX/UI designer, 2026",
@@ -10,9 +10,9 @@
     "Research",
     "Who it is for",
     "From research to structure",
+    "What I cut",
     "Finding the look",
-    "The neon direction",
-    "What shipped",
+    "What got built",
     "Validation"
   ],
   "accent": "#7d4a8f"
